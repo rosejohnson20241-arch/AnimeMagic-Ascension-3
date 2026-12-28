@@ -4,6 +4,7 @@ package com.animemagic.ascension;
 import com.animemagic.ascension.item.ArcaneFocusItem;
 import com.animemagic.ascension.client.ArcaneControllerHud;
 import com.animemagic.ascension.client.ArcaneKeyHandler;
+import com.animemagic.ascension.client.ArcaneStaffColors;
 import com.animemagic.ascension.network.SelectSpellPayload;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -52,6 +53,7 @@ public final class AnimeMagicAscension {
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ArcaneControllerHud.register(modBus);
             ArcaneKeyHandler.register(modBus);
+            modBus.addListener(ArcaneStaffColors::register);
         }
     }
 }
