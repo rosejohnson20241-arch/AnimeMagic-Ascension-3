@@ -109,11 +109,17 @@ public final class LegendaryWeaponItem extends Item {
     }
 
     private String techniqueName(int index) {
-        return switch (index) {
-            case 0 -> "Special Strike";
-            case 1 -> "Arc Technique";
-            default -> "Rising Technique";
+        String[] names = switch (weapon) {
+            case INFERNO_BLADE -> new String[]{"Ember Crescent", "Blazing Pierce", "Infernal Cyclone"};
+            case VOID_REAPER -> new String[]{"Rift Cleave", "Abyssal Rend", "Eventide Spiral"};
+            case HEAVENS_WRATH -> new String[]{"Radiant Judgment", "Heavenfall Lance", "Seraphic Halo"};
+            case THUNDER_SOVEREIGN -> new String[]{"Volt Breaker", "Stormline Pierce", "Tempest Ring"};
+            case ECLIPSE_DUAL_BLADES -> new String[]{"Twin Eclipse", "Shadow Cross", "Nightfall Dance"};
+            case WORLDBREAKER_GREATSWORD -> new String[]{"Tectonic Sweep", "Worldsplitter", "Seismic Rupture"};
+            case CHRONOS_DAGGERS -> new String[]{"Quickstep Flurry", "Time-Slice", "Chrono Spiral"};
+            case PHOENIX_BOW -> new String[]{"Phoenix Volley", "Sunpiercer", "Rebirth Wings"};
         };
+        return names[Math.floorMod(index, names.length)];
     }
 
     /**
