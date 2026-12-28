@@ -273,26 +273,92 @@ public class ArcaneFocusItem extends Item {
             default -> ParticleTypes.ENCHANT;
         };
 
-        if (technique == 1) {
+        Vec3 center = player.position().add(0, 0.12, 0);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL,
+                SoundSource.PLAYERS, technique == 2 ? 1.0F : 0.72F,
+                technique == 2 ? 0.78F : 1.18F);
+
+        // Elemental casting seal: a precise ring with alternating rune sparks.
+        int runePoints = technique == 2 ? 56 : 40;
+        double sealRadius = technique == 2 ? 2.0 : 1.25;
+        for (int point = 0; point < runePoints; point++) {
+            double angle = Math.PI * 2.0 * point / runePoints;
+            double radius = sealRadius + (point % 4 == 0 ? 0.12 : 0.0);
+            double x = center.x + Math.cos(angle) * radius;
+            double z = center.z + Math.sin(angle) * radius;
+            level.sendParticles(particle, x, center.y, z, 2,
+                    0.025, 0.025, 0.025, 0.006);
+            if (point % 5 == 0) {
+                level.sendParticles(ParticleTypes.ENCHANT, x, center.y + 0.08, z, 2,
+                        0.04, 0.06, 0.04, 0.025);
+            }
+        }
+
+        if (technique == 0) {
+            // A short twin-helix of magic surges from the staff before the main spell.
             Vec3 direction = look.normalize();
-            for (int step = 1; step <= 24; step++) {
-                Vec3 point = origin.add(direction.scale(step * 0.45));
-                level.sendParticles(particle, point.x, point.y, point.z,
-                        4, 0.12, 0.12, 0.12, 0.015);
+            Vec3 side = direction.cross(new Vec3(0, 1, 0));
+            if (side.lengthSqr() < 1.0E-5) side = new Vec3(1, 0, 0);
+            side = side.normalize();
+            for (int step = 1; step <= 18; step++) {
+                double progress = step / 18.0;
+                Vec3 point = origin.add(direction.scale(progress * 3.2));
+                double twist = progress * Math.PI * 6.0;
+                Vec3 offset = side.scale(Math.cos(twist) * 0.28)
+                        .add(0, Math.sin(twist) * 0.28, 0);
+                level.sendParticles(particle, point.x + offset.x, point.y + offset.y,
+                        point.z + offset.z, 3, 0.035, 0.035, 0.035, 0.012);
+                level.sendParticles(ParticleTypes.ENCHANT,
+                        point.x - offset.x, point.y - offset.y, point.z - offset.z,
+                        1, 0.025, 0.025, 0.025, 0.01);
             }
             return;
         }
 
+        if (technique == 1) {
+            Vec3 direction = look.normalize();
+            Vec3 side = direction.cross(new Vec3(0, 1, 0));
+            if (side.lengthSqr() < 1.0E-5) side = new Vec3(1, 0, 0);
+            side = side.normalize();
+            for (int step = 1; step <= 28; step++) {
+                double progress = step / 28.0;
+                Vec3 point = origin.add(direction.scale(progress * 11.8));
+                double twist = progress * Math.PI * 10.0;
+                Vec3 offset = side.scale(Math.cos(twist) * 0.22)
+                        .add(0, Math.sin(twist) * 0.22, 0);
+                level.sendParticles(particle, point.x + offset.x, point.y + offset.y,
+                        point.z + offset.z, 4, 0.04, 0.04, 0.04, 0.016);
+                if (step % 3 == 0) {
+                    level.sendParticles(ParticleTypes.END_ROD,
+                            point.x - offset.x, point.y - offset.y, point.z - offset.z,
+                            1, 0.025, 0.025, 0.025, 0.01);
+                }
+            }
+            Vec3 impact = origin.add(direction.scale(11.8));
+            level.sendParticles(ParticleTypes.FLASH, impact.x, impact.y, impact.z,
+                    1, 0, 0, 0, 0);
+            return;
+        }
+
         if (technique == 2) {
-            Vec3 center = player.position().add(0, 0.25, 0);
-            for (int step = 0; step < 36; step++) {
-                double angle = step * (Math.PI * 2.0 / 12.0);
-                double radius = 1.0 + step * 0.075;
+            // A rising double helix climbs through a wide, expanding elemental seal.
+            for (int step = 0; step < 64; step++) {
+                double progress = step / 63.0;
+                double angle = progress * Math.PI * 12.0;
+                double radius = 0.7 + progress * 1.65;
                 double x = center.x + Math.cos(angle) * radius;
                 double z = center.z + Math.sin(angle) * radius;
-                double y = center.y + step * 0.095;
-                level.sendParticles(particle, x, y, z, 3, 0.08, 0.08, 0.08, 0.012);
+                double y = center.y + progress * 3.6;
+                level.sendParticles(particle, x, y, z, 3,
+                        0.055, 0.065, 0.055, 0.014);
+                double otherAngle = angle + Math.PI;
+                level.sendParticles(particle,
+                        center.x + Math.cos(otherAngle) * radius, y,
+                        center.z + Math.sin(otherAngle) * radius, 2,
+                        0.045, 0.055, 0.045, 0.012);
             }
+            level.sendParticles(ParticleTypes.FLASH, center.x, center.y + 3.4, center.z,
+                    1, 0, 0, 0, 0);
         }
     }
 
