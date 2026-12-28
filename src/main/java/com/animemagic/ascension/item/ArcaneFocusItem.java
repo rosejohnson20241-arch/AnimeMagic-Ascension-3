@@ -281,7 +281,7 @@ public class ArcaneFocusItem extends Item {
                 level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0, player.getZ(), 150, 3.0, 1.8, 3.0, 0.25);
             }
             case "inferno_staff" -> {
-                for (LivingEntity target : targets) target.setSecondsOnFire(8);
+                for (LivingEntity target : targets) target.setRemainingFireTicks(160);
                 level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1.0, player.getZ(), 170, 3.0, 1.5, 3.0, 0.08);
             }
             case "celestial_staff" -> {
