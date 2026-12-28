@@ -23,9 +23,48 @@ import java.util.List;
 public class ArcaneFocusItem extends Item {
     public static final String SPELL_TAG = "AnimeMagicSpell";
     private static final String COOLDOWN_TAG = "AnimeMagicCooldown";
+    private static final String TECHNIQUE_TAG = "AnimeMagicTechnique";
     private static int clientSelectedSpell = 0;
+    private static int clientSelectedTechnique = 0;
+    private static final String[][] TECHNIQUES = {
+        {"Starburst", "Astral Rain", "Cosmic Detonation"},
+        {"Rift Dash", "Shadow Swap", "Abyssal Hunt"},
+        {"Crimson Slice", "Bloodstorm", "Scarlet Execution"},
+        {"Guardian Aura", "Sanctuary Dome", "Divine Bastion"},
+        {"Solar Shot", "Sunflare Volley", "Daybreak Judgment"},
+        {"Frost Ring", "Glacier Shards", "Absolute Zero"},
+        {"Static Strike", "Chain Lightning", "Storm God's Wrath"},
+        {"Dragon Flame", "Inferno Breath", "Wyrm King's Cataclysm"},
+        {"Lunar Shockwave", "Crescent Rain", "Falling Moon"},
+        {"Soul Drops", "Spirit Downpour", "Phantom Deluge"},
+        {"Flame Wheel", "Blazing Orbit", "Worldfire"},
+        {"Phantom Dash", "Afterimage Assault", "Spectral Onslaught"},
+        {"Aether Ward", "Prism Barrier", "Eternal Aegis"},
+        {"Star Shower", "Comet Barrage", "Supernova"},
+        {"Shadow Bind", "Nightmare Field", "Eternal Prison"},
+        {"Radiant Burst", "Healing Light", "Dawn Rebirth"},
+        {"Comet Pierce", "Meteor Drill", "Impact Singularity"},
+        {"Gale Slash", "Cyclone Blades", "Tempest Requiem"},
+        {"Soul Touch", "Essence Wave", "Reaper's Harvest"},
+        {"Ice Spear", "Crystal Lance", "Winter's Judgment"},
+        {"Meteor Drop", "Asteroid Rain", "Extinction Event"},
+        {"Arcane Beam", "Runic Barrage", "Grand Arcanum"},
+        {"Phoenix Guard", "Rebirth Flame", "Eternal Phoenix"},
+        {"Gravity Crush", "Orbit Prison", "Event Horizon"},
+        {"Eclipse Ray", "Twilight Wave", "Total Eclipse"},
+        {"Prismatic Burst", "Rainbow Tempest", "Spectrum Collapse"},
+        {"Spirit Garden", "Blooming Renewal", "Verdant Ascension"},
+        {"Dragon Pulse", "Draconic Maelstrom", "Ancient Dragon's Wrath"},
+        {"Judgment Bolt", "Heavenly Rain", "Final Verdict"},
+        {"Ascendant Aura", "Celestial Nova", "Limit Break"}
+    };
     public static int getClientSelectedSpell() { return clientSelectedSpell; }
     public static void setClientSelectedSpell(int spell) { clientSelectedSpell = Math.floorMod(spell, SPELLS.length); }
+    public static int getClientSelectedTechnique() { return clientSelectedTechnique; }
+    public static void cycleClientTechnique() { clientSelectedTechnique = (clientSelectedTechnique + 1) % 3; }
+    public static String techniqueName(int spell, int technique) {
+        return TECHNIQUES[Math.floorMod(spell, SPELLS.length)][Math.floorMod(technique, 3)];
+    }
     public static int spellCount() { return SPELLS.length; }
     public static String spellName(int spell) { return SPELLS[Math.floorMod(spell, SPELLS.length)]; }
     private static final String[] SPELLS = {
@@ -46,6 +85,18 @@ public class ArcaneFocusItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (player.isSprinting()) {
+            if (level.isClientSide()) {
+                cycleClientTechnique();
+            } else {
+                int next = (player.getPersistentData().getInt(TECHNIQUE_TAG) + 1) % 3;
+                player.getPersistentData().putInt(TECHNIQUE_TAG, next);
+                int spell = Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
+                player.displayClientMessage(Component.literal("§bTechnique: §f" + techniqueName(spell, next) + " §7(" + (next + 1) + "/3)"), true);
+                level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.7F, 1.2F + next * 0.15F);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        }
         if (level.isClientSide()) {
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
@@ -56,7 +107,7 @@ public class ArcaneFocusItem extends Item {
         if (now < readyAt) {
             player.displayClientMessage(Component.literal("§c" + SPELLS[selected] + " is recharging: " + ((readyAt - now + 19) / 20) + "s"), true);
         } else {
-            cast((ServerLevel) level, player, selected);
+            int technique = Math.floorMod(player.getPersistentData().getInt(TECHNIQUE_TAG), 3);\n            cast((ServerLevel) level, player, selected, technique);
             player.getPersistentData().putLong(COOLDOWN_TAG + selected, now + cooldown(selected));
         }
         return InteractionResultHolder.sidedSuccess(stack, false);
