@@ -136,6 +136,53 @@ public final class LegendaryWeaponItem extends Item {
         return direction.dot(horizontalLook.normalize()) >= 0.25;
     }
 
+    /**
+     * Draws a visible shape that matches the weapon's hit pattern:
+     * a forward arc, a piercing trail, or a circular burst.
+     */
+    private void spawnAttackVisuals(ServerLevel level, Player player, ParticleOptions particles,
+                                    Vec3 center, Vec3 look, double radius, int technique, boolean ultimate) {
+        Vec3 forward = new Vec3(look.x, 0, look.z);
+        if (forward.lengthSqr() < 1.0E-6) forward = new Vec3(0, 0, 1);
+        forward = forward.normalize();
+        Vec3 side = new Vec3(-forward.z, 0, forward.x);
+
+        if (ultimate || technique == 2) {
+            int points = ultimate ? 48 : 28;
+            double ringRadius = ultimate ? radius : Math.min(radius, 4.5);
+            for (int i = 0; i < points; i++) {
+                double angle = (Math.PI * 2.0 * i) / points;
+                double x = center.x + Math.cos(angle) * ringRadius;
+                double z = center.z + Math.sin(angle) * ringRadius;
+                level.sendParticles(particles, x, center.y, z, 2, 0.12, 0.35, 0.12, 0.02);
+                if (ultimate) {
+                    level.sendParticles(weapon.ultimateParticle, x, center.y + 1.0, z,
+                            1, 0.08, 0.15, 0.08, 0.01);
+                }
+            }
+            return;
+        }
+
+        if (technique == 1) {
+            for (int step = 1; step <= 18; step++) {
+                double distance = radius * step / 18.0;
+                Vec3 point = center.add(forward.scale(distance));
+                level.sendParticles(particles, point.x, point.y, point.z,
+                        5, 0.18, 0.18, 0.18, 0.025);
+            }
+            return;
+        }
+
+        // A broad, forward-facing crescent for the sweeping strike.
+        for (int step = -10; step <= 10; step++) {
+            double angle = Math.toRadians(step * 7.0);
+            Vec3 direction = forward.scale(Math.cos(angle)).add(side.scale(Math.sin(angle)));
+            Vec3 point = center.add(direction.scale(radius * 0.72));
+            level.sendParticles(particles, point.x, point.y, point.z,
+                    4, 0.16, 0.22, 0.16, 0.025);
+        }
+    }
+
     private void strike(ServerLevel level, Player player, int technique, boolean ultimate) {
         Vec3 look = player.getLookAngle().normalize();
         Vec3 center = player.position().add(look.scale(ultimate ? 3.0 : 2.0)).add(0, 1.0, 0);
@@ -143,8 +190,7 @@ public final class LegendaryWeaponItem extends Item {
         float damage = weapon.damage * (ultimate ? 3.2F : technique == 2 ? 1.35F : 1.0F);
         ParticleOptions particles = ultimate ? weapon.ultimateParticle : weapon.particle;
 
-        level.sendParticles(particles, center.x, center.y, center.z,
-                ultimate ? 180 : 65, radius * 0.35, 1.5, radius * 0.35, 0.18);
+        spawnAttackVisuals(level, player, particles, center, look, radius, technique, ultimate);
         if (ultimate) {
             level.sendParticles(ParticleTypes.FLASH, center.x, center.y, center.z, 2, 0, 0, 0, 0);
             player.displayClientMessage(Component.literal("§6§l" + weapon.displayName + ": ULTIMATE!"), true);
