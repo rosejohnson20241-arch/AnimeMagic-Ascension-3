@@ -122,22 +122,48 @@ public final class LegendaryWeaponItem extends Item {
 
         AABB area = player.getBoundingBox().inflate(radius).move(look.scale(ultimate ? 1.5 : 0.5));
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area,
-                target -> target != player && target.isAlive() && target.isAttackable());
+                target -> target != player && target.isAlive() && target.isAttackable() && !target.isAlliedTo(player));
         for (LivingEntity target : targets) {
             target.hurt(level.damageSources().playerAttack(player), damage);
             Vec3 push = target.position().subtract(player.position()).normalize().scale(weapon.knockback);
             target.push(push.x, ultimate ? 0.8 : 0.35, push.z);
             target.hurtMarked = true;
-            if (weapon == Weapon.INFERNO_BLADE || weapon == Weapon.PHOENIX_BOW) {
-                target.igniteForSeconds(ultimate ? 8.0F : 3.0F);
-            } else if (weapon == Weapon.CHRONOS_DAGGERS || weapon == Weapon.VOID_REAPER) {
-                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ultimate ? 100 : 40, ultimate ? 2 : 0));
+            // Each legendary weapon leaves a different elemental or arcane mark.
+            switch (weapon) {
+                case INFERNO_BLADE, PHOENIX_BOW ->
+                    target.igniteForSeconds(ultimate ? 8.0F : 3.0F);
+                case VOID_REAPER -> {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ultimate ? 140 : 60, ultimate ? 3 : 1));
+                    if (ultimate) target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100, 0));
+                }
+                case HEAVENS_WRATH ->
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ultimate ? 120 : 50, ultimate ? 1 : 0));
+                case THUNDER_SOVEREIGN -> {
+                    target.addEffect(new MobEffectInstance(MobEffects.GLOWING, ultimate ? 120 : 45, 0));
+                    if (technique == 2 || ultimate) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+                }
+                case ECLIPSE_DUAL_BLADES ->
+                    target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, ultimate ? 100 : 35, 0));
+                case WORLDBREAKER_GREATSWORD ->
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ultimate ? 160 : 60, ultimate ? 2 : 0));
+                case CHRONOS_DAGGERS ->
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ultimate ? 180 : 55, ultimate ? 4 : 1));
             }
         }
 
         if (weapon == Weapon.HEAVENS_WRATH && ultimate) {
             player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 160, 1));
             player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
+        }
+        if (weapon == Weapon.PHOENIX_BOW && ultimate) {
+            player.heal(8.0F);
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 160, 1));
+        }
+        if (weapon == Weapon.ECLIPSE_DUAL_BLADES && technique == 2 && !ultimate) {
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 2));
+        }
+        if (weapon == Weapon.WORLDBREAKER_GREATSWORD && ultimate) {
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 1));
         }
         if (weapon == Weapon.THUNDER_SOVEREIGN && technique == 2 && !ultimate) {
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 1));
