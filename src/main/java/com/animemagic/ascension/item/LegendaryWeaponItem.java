@@ -104,6 +104,38 @@ public final class LegendaryWeaponItem extends Item {
         };
     }
 
+    /**
+     * Gives the three techniques different hit shapes instead of making them
+     * three copies of the same square-area hit.
+     */
+    private boolean isInsideStrike(Player player, LivingEntity target, Vec3 look,
+                                   double radius, int technique, boolean ultimate) {
+        Vec3 offset = target.position().subtract(player.position());
+        double horizontalDistance = Math.sqrt(offset.x * offset.x + offset.z * offset.z);
+        if (Math.abs(offset.y) > (ultimate ? 5.0 : 3.0)) return false;
+        if (ultimate) return horizontalDistance <= radius;
+
+        // Technique 1: a focused piercing line.
+        if (technique == 1) {
+            Vec3 horizontalLook = new Vec3(look.x, 0, look.z);
+            if (horizontalLook.lengthSqr() < 1.0E-6) return horizontalDistance <= radius;
+            horizontalLook = horizontalLook.normalize();
+            double forward = offset.x * horizontalLook.x + offset.z * horizontalLook.z;
+            double side = Math.abs(offset.x * horizontalLook.z - offset.z * horizontalLook.x);
+            return forward > 0.5 && forward <= radius && side <= 1.6;
+        }
+
+        // Technique 2: a close-range circular burst around the wielder.
+        if (technique == 2) return horizontalDistance <= Math.min(radius, 4.5);
+
+        // Technique 0: a wide forward-facing sweep.
+        if (horizontalDistance > radius || horizontalDistance < 0.001) return horizontalDistance < 0.001;
+        Vec3 direction = new Vec3(offset.x / horizontalDistance, 0, offset.z / horizontalDistance);
+        Vec3 horizontalLook = new Vec3(look.x, 0, look.z);
+        if (horizontalLook.lengthSqr() < 1.0E-6) return true;
+        return direction.dot(horizontalLook.normalize()) >= 0.25;
+    }
+
     private void strike(ServerLevel level, Player player, int technique, boolean ultimate) {
         Vec3 look = player.getLookAngle().normalize();
         Vec3 center = player.position().add(look.scale(ultimate ? 3.0 : 2.0)).add(0, 1.0, 0);
@@ -122,7 +154,8 @@ public final class LegendaryWeaponItem extends Item {
 
         AABB area = player.getBoundingBox().inflate(radius).move(look.scale(ultimate ? 1.5 : 0.5));
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area,
-                target -> target != player && target.isAlive() && target.isAttackable() && !target.isAlliedTo(player));
+                target -> target != player && target.isAlive() && target.isAttackable()
+                        && !target.isAlliedTo(player) && isInsideStrike(player, target, look, radius, technique, ultimate));
         for (LivingEntity target : targets) {
             target.hurt(level.damageSources().playerAttack(player), damage);
             Vec3 push = target.position().subtract(player.position()).normalize().scale(weapon.knockback);
