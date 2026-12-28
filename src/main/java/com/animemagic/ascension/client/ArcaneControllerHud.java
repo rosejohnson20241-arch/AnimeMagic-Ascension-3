@@ -39,15 +39,16 @@ public final class ArcaneControllerHud {
                     int selected = Math.floorMod(ArcaneFocusItem.getClientSelectedSpell(), SPELLS.length);
                     int left = 10;
                     int top = 28;
-                    int panelWidth = 220;
-                    int panelHeight = 66;
+                    int panelWidth = 250;
+                    int panelHeight = 80;
                     graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xCC100D20);
                     graphics.fill(left, top, left + panelWidth, top + 2, 0xFFB56CFF);
                     graphics.drawString(minecraft.font, Component.literal("✦ ASCENDANT ARCANA"), left + 8, top + 7, 0xFFE7C8FF, false);
                     graphics.drawString(minecraft.font, Component.literal("Selected: " + SPELLS[selected]), left + 8, top + 21, 0xFFFFE7A8, false);
-                    graphics.fill(left + 8, top + 34, left + panelWidth - 8, top + 35, 0x887F69A8);
-                    graphics.drawString(minecraft.font, Component.literal("V  •  OPEN ABILITY MENU"), left + 8, top + 41, 0xFFBFA8E8, false);
-                    graphics.drawString(minecraft.font, Component.literal("RIGHT CLICK  •  CAST SELECTED"), left + 8, top + 53, 0xFFBFA8E8, false);
+                    graphics.drawString(minecraft.font, Component.literal("Technique: " + ArcaneFocusItem.techniqueName(selected, ArcaneFocusItem.getClientSelectedTechnique())), left + 8, top + 34, 0xFFFFD98A, false);
+                    graphics.fill(left + 8, top + 47, left + panelWidth - 8, top + 48, 0x887F69A8);
+                    graphics.drawString(minecraft.font, Component.literal("V  •  OPEN ABILITY MENU"), left + 8, top + 53, 0xFFBFA8E8, false);
+                    graphics.drawString(minecraft.font, Component.literal("RIGHT CLICK: CAST  •  SPRINT + RIGHT CLICK: CYCLE"), left + 8, top + 65, 0xFFBFA8E8, false);
 
                 });
     }
