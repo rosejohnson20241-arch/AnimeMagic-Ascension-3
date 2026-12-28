@@ -1,7 +1,7 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "wood": "minecraft:item/crimson_stem",
+    "wood": "minecraft:block/crimson_stem",
     "gem": "minecraft:item/redstone"
   },
   "elements": [
