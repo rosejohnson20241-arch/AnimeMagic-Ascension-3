@@ -248,6 +248,7 @@ public class ArcaneFocusItem extends Item {
             default -> astralBurst(level, player, origin);
         }
         applyStaffAffinity(level, player, staff);
+        staffTechniqueVisual(level, player, staff, technique, origin, look);
         if (technique == 1) {
             pulse(level, player, ParticleTypes.ENCHANT, 4.5, 3.5F, 0.9, false);
             damageRadius(level, player, 4.5, 5.0F, 0.8);
@@ -260,6 +261,47 @@ public class ArcaneFocusItem extends Item {
         level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.85F, 0.8F + spell * 0.015F + technique * 0.12F);
     }
 
+
+    /**
+     * Adds a technique-specific shape around the staff's elemental particle style.
+     * Technique 1 draws a piercing beam; technique 2 draws a rising spiral ring.
+     */
+    private void staffTechniqueVisual(ServerLevel level, Player player, ItemStack staff,
+                                      int technique, Vec3 origin, Vec3 look) {
+        String id = BuiltInRegistries.ITEM.getKey(staff.getItem()).getPath();
+        ParticleOptions particle = switch (id) {
+            case "astral_staff", "celestial_staff" -> ParticleTypes.END_ROD;
+            case "void_staff" -> ParticleTypes.REVERSE_PORTAL;
+            case "inferno_staff" -> ParticleTypes.SOUL_FIRE_FLAME;
+            case "thunder_staff" -> ParticleTypes.ELECTRIC_SPARK;
+            case "frost_staff" -> ParticleTypes.SNOWFLAKE;
+            case "nature_staff" -> ParticleTypes.HAPPY_VILLAGER;
+            case "blood_staff" -> ParticleTypes.DAMAGE_INDICATOR;
+            default -> ParticleTypes.ENCHANT;
+        };
+
+        if (technique == 1) {
+            Vec3 direction = look.normalize();
+            for (int step = 1; step <= 24; step++) {
+                Vec3 point = origin.add(direction.scale(step * 0.45));
+                level.sendParticles(particle, point.x, point.y, point.z,
+                        4, 0.12, 0.12, 0.12, 0.015);
+            }
+            return;
+        }
+
+        if (technique == 2) {
+            Vec3 center = player.position().add(0, 0.25, 0);
+            for (int step = 0; step < 36; step++) {
+                double angle = step * (Math.PI * 2.0 / 12.0);
+                double radius = 1.0 + step * 0.075;
+                double x = center.x + Math.cos(angle) * radius;
+                double z = center.z + Math.sin(angle) * radius;
+                double y = center.y + step * 0.095;
+                level.sendParticles(particle, x, y, z, 3, 0.08, 0.08, 0.08, 0.012);
+            }
+        }
+    }
 
     /** Applies a small elemental signature to each staff cast, not just its ultimate. */
     private void applyStaffAffinity(ServerLevel level, Player player, ItemStack staff) {
