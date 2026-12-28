@@ -165,10 +165,10 @@ public class ArcaneFocusItem extends Item {
             ServerLevel level, Player player, Vec3 origin) {
 
         player.addEffect(new MobEffectInstance(
-            MobEffects.RESISTANCE, 180, 1));
+            MobEffects.DAMAGE_RESISTANCE, 180, 1));
 
         player.addEffect(new MobEffectInstance(
-            MobEffects.SPEED, 180, 1));
+            MobEffects.MOVEMENT_SPEED, 180, 1));
 
         player.addEffect(new MobEffectInstance(
             MobEffects.REGENERATION, 100, 0));
