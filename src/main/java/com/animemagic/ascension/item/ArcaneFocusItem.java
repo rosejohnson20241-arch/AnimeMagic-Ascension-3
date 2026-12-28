@@ -265,7 +265,7 @@ public class ArcaneFocusItem extends Item {
     private void applyStaffAffinity(ServerLevel level, Player player, ItemStack staff) {
         String id = BuiltInRegistries.ITEM.getKey(staff.getItem()).getPath();
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
-            player.getBoundingBox().inflate(4.5), entity -> entity != player && entity.isAlive());
+            player.getBoundingBox().inflate(4.5), entity -> entity != player && entity.isAlive() && !entity.isAlliedTo(player));
         switch (id) {
             case "astral_staff" -> {
                 for (LivingEntity target : targets) target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0));
@@ -311,7 +311,7 @@ public class ArcaneFocusItem extends Item {
         String id = BuiltInRegistries.ITEM.getKey(staff.getItem()).getPath();
         AABB area = player.getBoundingBox().inflate(7.0);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area,
-            entity -> entity != player && entity.isAlive());
+            entity -> entity != player && entity.isAlive() && !entity.isAlliedTo(player));
         switch (id) {
             case "astral_staff" -> {
                 for (LivingEntity target : targets) {
@@ -417,7 +417,7 @@ public class ArcaneFocusItem extends Item {
         Vec3 p = player.position().add(0, 1, 0);
         level.sendParticles(particle, p.x, p.y, p.z, 150, radius * 0.45, 1.2, radius * 0.45, 0.12);
         level.sendParticles(ParticleTypes.FLASH, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius), e -> e != player && e.isAlive())) {
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius), e -> e != player && e.isAlive() && !e.isAlliedTo(player))) {
             if (damage > 0) target.hurt(level.damageSources().magic(), damage);
             if (knockback > 0) {
                 Vec3 away = target.position().subtract(player.position()).normalize();
@@ -433,7 +433,7 @@ public class ArcaneFocusItem extends Item {
             level.sendParticles(particle, point.x, point.y, point.z, 7, 0.22, 0.22, 0.22, 0.025);
         }
         AABB path = player.getBoundingBox().expandTowards(look.scale(length)).inflate(1.35);
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, path, e -> e != player && e.isAlive())) {
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, path, e -> e != player && e.isAlive() && !e.isAlliedTo(player))) {
             Vec3 direction = target.position().subtract(origin).normalize();
             if (direction.dot(look) > 0.55) {
                 target.hurt(level.damageSources().magic(), damage);
@@ -455,7 +455,7 @@ public class ArcaneFocusItem extends Item {
 
     private void damageRadius(ServerLevel level, Player player, double radius, float damage, double knockback) {
         AABB area = player.getBoundingBox().inflate(radius);
-        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area, e -> e != player && e.isAlive());
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area, e -> e != player && e.isAlive() && !e.isAlliedTo(player));
         for (LivingEntity target : targets) {
             target.hurt(level.damageSources().magic(), damage);
             Vec3 away = target.position().subtract(player.position()).normalize();
