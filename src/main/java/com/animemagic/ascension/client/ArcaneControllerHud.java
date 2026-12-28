@@ -48,7 +48,7 @@ public final class ArcaneControllerHud {
                     graphics.drawString(minecraft.font, Component.literal("Technique: " + ArcaneFocusItem.techniqueName(selected, ArcaneFocusItem.getClientSelectedTechnique())), left + 8, top + 34, 0xFFFFD98A, false);
                     graphics.fill(left + 8, top + 47, left + panelWidth - 8, top + 48, 0x887F69A8);
                     graphics.drawString(minecraft.font, Component.literal("V  •  OPEN ABILITY MENU"), left + 8, top + 53, 0xFFBFA8E8, false);
-                    graphics.drawString(minecraft.font, Component.literal("RIGHT CLICK: CAST  •  SPRINT + RIGHT CLICK: CYCLE"), left + 8, top + 65, 0xFFBFA8E8, false);
+                    graphics.drawString(minecraft.font, Component.literal("RMB: CAST  •  SPRINT + RMB: CYCLE"), left + 8, top + 65, 0xFFBFA8E8, false);
 
                 });
     }
