@@ -1,6 +1,6 @@
-
 package com.animemagic.ascension.item;
 
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -22,12 +22,16 @@ import java.util.List;
 
 public class ArcaneFocusItem extends Item {
     private static final String SPELL_TAG = "AnimeMagicSpell";
-
+    private static final String COOLDOWN_TAG = "AnimeMagicCooldown";
     private static final String[] SPELLS = {
-        "Astral Burst",
-        "Void Step",
-        "Crimson Arc",
-        "Celestial Guard"
+        "Astral Burst", "Void Step", "Crimson Arc", "Celestial Guard",
+        "Solar Lance", "Frost Nova", "Thunderclap", "Dragon's Breath",
+        "Moonfall", "Spirit Rain", "Inferno Wheel", "Phantom Rush",
+        "Aether Shield", "Starfall", "Shadow Snare", "Radiant Pulse",
+        "Comet Breaker", "Wind Cutter", "Soul Siphon", "Glacial Spear",
+        "Meteor Crash", "Arcane Torrent", "Phoenix Rise", "Gravity Well",
+        "Eclipse Wave", "Prismatic Storm", "Spirit Bloom", "Dragon Nova",
+        "Heaven's Judgement", "Ascension"
     };
 
     public ArcaneFocusItem(Properties properties) {
@@ -35,168 +39,176 @@ public class ArcaneFocusItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(
-            Level level, Player player, InteractionHand hand) {
-
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (level.isClientSide()) return InteractionResultHolder.sidedSuccess(stack, true);
 
-        if (level.isClientSide()) {
-            return InteractionResultHolder.sidedSuccess(stack, true);
-        }
-
-        int selected = player.getPersistentData().getInt(SPELL_TAG);
-
+        int selected = Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
         if (player.isCrouching()) {
             selected = (selected + 1) % SPELLS.length;
             player.getPersistentData().putInt(SPELL_TAG, selected);
-
-            player.displayClientMessage(
-                Component.literal("§b✦ §f" + SPELLS[selected] + " selected"),
-                true
-            );
-
-            level.playSound(null, player.blockPosition(),
-                SoundEvents.ENCHANTMENT_TABLE_USE,
-                SoundSource.PLAYERS, 0.7F, 1.25F);
+            player.displayClientMessage(Component.literal("§b✦ §f" + SPELLS[selected] + " §7(" + (selected + 1) + "/30)"), true);
+            level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.7F, 1.25F);
         } else {
-            cast((ServerLevel) level, player, selected);
+            long now = level.getGameTime();
+            long readyAt = player.getPersistentData().getLong(COOLDOWN_TAG + selected);
+            if (now < readyAt) {
+                player.displayClientMessage(Component.literal("§c" + SPELLS[selected] + " is recharging: " + ((readyAt - now + 19) / 20) + "s"), true);
+            } else {
+                cast((ServerLevel) level, player, selected);
+                player.getPersistentData().putLong(COOLDOWN_TAG + selected, now + cooldown(selected));
+            }
         }
-
         return InteractionResultHolder.sidedSuccess(stack, false);
+    }
+
+    private long cooldown(int spell) {
+        return switch (spell) {
+            case 1, 11, 17 -> 100;
+            case 3, 12, 22 -> 180;
+            case 26, 27, 28, 29 -> 240;
+            default -> 80;
+        };
     }
 
     private void cast(ServerLevel level, Player player, int spell) {
         Vec3 look = player.getLookAngle().normalize();
-        Vec3 origin = player.position().add(
-            0, player.getBbHeight() * 0.65, 0
-        );
-
+        Vec3 origin = player.position().add(0, player.getBbHeight() * 0.65, 0);
         switch (spell) {
             case 0 -> astralBurst(level, player, origin);
             case 1 -> voidStep(level, player, look);
             case 2 -> crimsonArc(level, player, origin, look);
-            default -> celestialGuard(level, player, origin);
+            case 3 -> celestialGuard(level, player, origin);
+            case 4 -> beam(level, player, origin, look, ParticleTypes.FLAME, 11, 8.0F);
+            case 5 -> pulse(level, player, ParticleTypes.SNOWFLAKE, 5.5, 5.0F, 0.8, true);
+            case 6 -> pulse(level, player, ParticleTypes.ELECTRIC_SPARK, 4.5, 7.0F, 1.4, false);
+            case 7 -> beam(level, player, origin, look, ParticleTypes.SOUL_FIRE_FLAME, 9, 10.0F);
+            case 8 -> pulse(level, player, ParticleTypes.END_ROD, 7, 8.0F, 1.8, false);
+            case 9 -> rain(level, player, ParticleTypes.SOUL, 8, 6.0F);
+            case 10 -> pulse(level, player, ParticleTypes.FLAME, 4, 9.0F, 1.1, false);
+            case 11 -> {
+                voidStep(level, player, look);
+                beam(level, player, origin, look, ParticleTypes.SWEEP_ATTACK, 5, 5.0F);
+            }
+            case 12 -> celestialGuard(level, player, origin);
+            case 13 -> rain(level, player, ParticleTypes.FIREWORK, 10, 9.0F);
+            case 14 -> pulse(level, player, ParticleTypes.PORTAL, 6, 4.0F, 0.4, true);
+            case 15 -> pulse(level, player, ParticleTypes.GLOW, 5, 6.0F, 0.6, false);
+            case 16 -> beam(level, player, origin, look, ParticleTypes.CRIT, 13, 13.0F);
+            case 17 -> beam(level, player, origin, look, ParticleTypes.SWEEP_ATTACK, 12, 6.0F);
+            case 18 -> {
+                pulse(level, player, ParticleTypes.SOUL, 4, 5.0F, 0.2, true);
+                player.heal(4.0F);
+            }
+            case 19 -> beam(level, player, origin, look, ParticleTypes.SNOWFLAKE, 10, 8.0F);
+            case 20 -> rain(level, player, ParticleTypes.FLAME, 12, 12.0F);
+            case 21 -> beam(level, player, origin, look, ParticleTypes.ENCHANT, 14, 7.0F);
+            case 22 -> {
+                celestialGuard(level, player, origin);
+                player.heal(6.0F);
+            }
+            case 23 -> pulse(level, player, ParticleTypes.PORTAL, 8, 7.0F, 2.2, true);
+            case 24 -> beam(level, player, origin, look, ParticleTypes.DRAGON_BREATH, 12, 9.0F);
+            case 25 -> rain(level, player, ParticleTypes.END_ROD, 11, 8.0F);
+            case 26 -> {
+                pulse(level, player, ParticleTypes.HAPPY_VILLAGER, 6, 0.0F, 0.0, true);
+                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 240, 1));
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1));
+            }
+            case 27 -> pulse(level, player, ParticleTypes.DRAGON_BREATH, 7, 11.0F, 1.5, false);
+            case 28 -> rain(level, player, ParticleTypes.FLASH, 14, 15.0F);
+            case 29 -> {
+                pulse(level, player, ParticleTypes.END_ROD, 10, 14.0F, 2.0, false);
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 300, 2));
+                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 2));
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 300, 2));
+            }
+            default -> astralBurst(level, player, origin);
         }
+        level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.85F, 0.8F + spell * 0.015F);
     }
 
-    private void astralBurst(
-            ServerLevel level, Player player, Vec3 origin) {
-
-        level.sendParticles(ParticleTypes.END_ROD,
-            origin.x, origin.y, origin.z,
-            90, 1.8, 1.2, 1.8, 0.12);
-
-        level.sendParticles(ParticleTypes.FLASH,
-            origin.x, origin.y, origin.z,
-            1, 0, 0, 0, 0);
-
+    private void astralBurst(ServerLevel level, Player player, Vec3 origin) {
+        level.sendParticles(ParticleTypes.END_ROD, origin.x, origin.y, origin.z, 90, 1.8, 1.2, 1.8, 0.12);
+        level.sendParticles(ParticleTypes.FLASH, origin.x, origin.y, origin.z, 1, 0, 0, 0, 0);
         damageRadius(level, player, 5.5, 9.0F, 1.1);
     }
 
-    private void voidStep(
-            ServerLevel level, Player player, Vec3 look) {
-
+    private void voidStep(ServerLevel level, Player player, Vec3 look) {
         Vec3 start = player.position();
         Vec3 destination = start;
-
         for (int i = 1; i <= 12; i++) {
             Vec3 candidate = start.add(look.scale(i * 0.65));
-            AABB moved = player.getBoundingBox()
-                .move(candidate.subtract(start));
-
+            AABB moved = player.getBoundingBox().move(candidate.subtract(start));
             if (!level.noCollision(player, moved)) break;
             destination = candidate;
         }
-
         if (destination.distanceToSqr(start) > 0.25) {
-            level.sendParticles(ParticleTypes.PORTAL,
-                start.x, start.y + 1, start.z,
-                55, 0.5, 0.8, 0.5, 0.8);
-
-            player.teleportTo(
-                destination.x, destination.y, destination.z
-            );
-
-            level.sendParticles(ParticleTypes.PORTAL,
-                destination.x, destination.y + 1, destination.z,
-                65, 0.6, 0.9, 0.6, 0.9);
-
-            level.playSound(null, player.blockPosition(),
-                SoundEvents.ENDERMAN_TELEPORT,
-                SoundSource.PLAYERS, 0.9F, 1.2F);
+            level.sendParticles(ParticleTypes.PORTAL, start.x, start.y + 1, start.z, 55, 0.5, 0.8, 0.5, 0.8);
+            player.teleportTo(destination.x, destination.y, destination.z);
+            level.sendParticles(ParticleTypes.PORTAL, destination.x, destination.y + 1, destination.z, 65, 0.6, 0.9, 0.6, 0.9);
+            level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.9F, 1.2F);
         }
     }
 
-    private void crimsonArc(
-            ServerLevel level, Player player,
-            Vec3 origin, Vec3 look) {
+    private void crimsonArc(ServerLevel level, Player player, Vec3 origin, Vec3 look) {
+        beam(level, player, origin, look, ParticleTypes.FLAME, 14, 7.0F);
+    }
 
-        for (int step = 1; step <= 14; step++) {
-            Vec3 point = origin.add(look.scale(step * 0.65));
+    private void celestialGuard(ServerLevel level, Player player, Vec3 origin) {
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 180, 1));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 180, 1));
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 0));
+        level.sendParticles(ParticleTypes.END_ROD, origin.x, origin.y, origin.z, 100, 0.9, 1.0, 0.9, 0.08);
+        level.sendParticles(ParticleTypes.ENCHANT, origin.x, origin.y, origin.z, 80, 1.0, 1.0, 1.0, 1.0);
+    }
 
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK,
-                point.x, point.y, point.z,
-                2, 0.25, 0.25, 0.25, 0);
-
-            level.sendParticles(ParticleTypes.FLAME,
-                point.x, point.y, point.z,
-                8, 0.35, 0.25, 0.35, 0.025);
+    private void pulse(ServerLevel level, Player player, ParticleOptions particle, double radius, float damage, double knockback, boolean debuff) {
+        Vec3 p = player.position().add(0, 1, 0);
+        level.sendParticles(particle, p.x, p.y, p.z, 150, radius * 0.45, 1.2, radius * 0.45, 0.12);
+        level.sendParticles(ParticleTypes.FLASH, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius), e -> e != player && e.isAlive())) {
+            if (damage > 0) target.hurt(level.damageSources().magic(), damage);
+            if (knockback > 0) {
+                Vec3 away = target.position().subtract(player.position()).normalize();
+                target.knockback(knockback, -away.x, -away.z);
+            }
+            if (debuff) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
         }
+    }
 
-        AABB path = player.getBoundingBox()
-            .expandTowards(look.scale(9)).inflate(1.5);
-
-        List<LivingEntity> targets =
-            level.getEntitiesOfClass(LivingEntity.class, path,
-                entity -> entity != player && entity.isAlive());
-
-        for (LivingEntity target : targets) {
-            Vec3 direction =
-                target.position().subtract(origin).normalize();
-
-            if (direction.dot(look) > 0.45) {
-                target.hurt(level.damageSources().magic(), 7.0F);
-                target.knockback(0.9, -look.x, -look.z);
+    private void beam(ServerLevel level, Player player, Vec3 origin, Vec3 look, ParticleOptions particle, int length, float damage) {
+        for (int step = 1; step <= length * 2; step++) {
+            Vec3 point = origin.add(look.scale(step * 0.5));
+            level.sendParticles(particle, point.x, point.y, point.z, 7, 0.22, 0.22, 0.22, 0.025);
+        }
+        AABB path = player.getBoundingBox().expandTowards(look.scale(length)).inflate(1.35);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, path, e -> e != player && e.isAlive())) {
+            Vec3 direction = target.position().subtract(origin).normalize();
+            if (direction.dot(look) > 0.55) {
+                target.hurt(level.damageSources().magic(), damage);
+                target.knockback(0.65, -look.x, -look.z);
             }
         }
     }
 
-    private void celestialGuard(
-            ServerLevel level, Player player, Vec3 origin) {
-
-        player.addEffect(new MobEffectInstance(
-            MobEffects.DAMAGE_RESISTANCE, 180, 1));
-
-        player.addEffect(new MobEffectInstance(
-            MobEffects.MOVEMENT_SPEED, 180, 1));
-
-        player.addEffect(new MobEffectInstance(
-            MobEffects.REGENERATION, 100, 0));
-
-        level.sendParticles(ParticleTypes.END_ROD,
-            origin.x, origin.y, origin.z,
-            100, 0.9, 1.0, 0.9, 0.08);
-
-        level.sendParticles(ParticleTypes.ENCHANT,
-            origin.x, origin.y, origin.z,
-            80, 1.0, 1.0, 1.0, 1.0);
+    private void rain(ServerLevel level, Player player, ParticleOptions particle, int radius, float damage) {
+        Vec3 center = player.position();
+        for (int i = 0; i < 24; i++) {
+            double angle = (Math.PI * 2 * i) / 24.0;
+            double x = center.x + Math.cos(angle) * radius * 0.55;
+            double z = center.z + Math.sin(angle) * radius * 0.55;
+            level.sendParticles(particle, x, center.y + 2.5, z, 10, 0.35, 1.8, 0.35, 0.06);
+        }
+        damageRadius(level, player, radius, damage, 0.9);
     }
 
-    private void damageRadius(
-            ServerLevel level, Player player,
-            double radius, float damage, double knockback) {
-
+    private void damageRadius(ServerLevel level, Player player, double radius, float damage, double knockback) {
         AABB area = player.getBoundingBox().inflate(radius);
-
-        for (LivingEntity target :
-                level.getEntitiesOfClass(LivingEntity.class, area,
-                    entity -> entity != player && entity.isAlive())) {
-
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area, e -> e != player && e.isAlive());
+        for (LivingEntity target : targets) {
             target.hurt(level.damageSources().magic(), damage);
-
-            Vec3 away = target.position()
-                .subtract(player.position()).normalize();
-
+            Vec3 away = target.position().subtract(player.position()).normalize();
             target.knockback(knockback, -away.x, -away.z);
         }
     }
