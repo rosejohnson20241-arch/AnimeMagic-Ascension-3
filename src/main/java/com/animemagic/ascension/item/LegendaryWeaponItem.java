@@ -288,7 +288,7 @@ public final class LegendaryWeaponItem extends Item {
         }
         level.playSound(null, player.blockPosition(), ultimate ? SoundEvents.WITHER_SPAWN : SoundEvents.PLAYER_ATTACK_SWEEP,
                 SoundSource.PLAYERS, ultimate ? 1.25F : 0.95F, ultimate ? 0.62F : 0.92F);
-        if (ultimate) level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE,
+        if (ultimate) level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
                 SoundSource.PLAYERS, 0.75F, 0.8F);
     }
 }
