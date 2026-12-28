@@ -148,39 +148,73 @@ public final class LegendaryWeaponItem extends Item {
         Vec3 side = new Vec3(-forward.z, 0, forward.x);
 
         if (ultimate || technique == 2) {
-            int points = ultimate ? 48 : 28;
+            int points = ultimate ? 72 : 44;
             double ringRadius = ultimate ? radius : Math.min(radius, 4.5);
-            for (int i = 0; i < points; i++) {
-                double angle = (Math.PI * 2.0 * i) / points;
-                double x = center.x + Math.cos(angle) * ringRadius;
-                double z = center.z + Math.sin(angle) * ringRadius;
-                level.sendParticles(particles, x, center.y, z, 2, 0.12, 0.35, 0.12, 0.02);
-                if (ultimate) {
-                    level.sendParticles(weapon.ultimateParticle, x, center.y + 1.0, z,
-                            1, 0.08, 0.15, 0.08, 0.01);
+            for (int ring = 0; ring < (ultimate ? 3 : 2); ring++) {
+                double r = ringRadius * (0.58 + ring * 0.22);
+                for (int i = 0; i < points; i++) {
+                    double angle = (Math.PI * 2.0 * i) / points + ring * 0.18;
+                    double x = center.x + Math.cos(angle) * r;
+                    double z = center.z + Math.sin(angle) * r;
+                    double y = center.y + Math.sin(angle * 3.0 + ring) * (ultimate ? 0.7 : 0.3);
+                    level.sendParticles(particles, x, y, z, 3, 0.06, 0.12, 0.06, 0.025);
+                    if (i % 3 == 0) level.sendParticles(weapon.ultimateParticle, x, y + 0.35, z,
+                            2, 0.045, 0.08, 0.045, 0.02);
                 }
+            }
+            for (int step = 0; step < 56; step++) {
+                double progress = step / 55.0;
+                double angle = progress * Math.PI * 10.0;
+                double r = 0.35 + progress * (ultimate ? 2.4 : 1.35);
+                for (int strand = 0; strand < 2; strand++) {
+                    double a = angle + strand * Math.PI;
+                    double x = center.x + Math.cos(a) * r;
+                    double z = center.z + Math.sin(a) * r;
+                    double y = center.y + progress * (ultimate ? 4.8 : 2.8);
+                    level.sendParticles(strand == 0 ? particles : weapon.ultimateParticle,
+                            x, y, z, 3, 0.055, 0.07, 0.055, 0.025);
+                }
+            }
+            if (ultimate) {
+                level.sendParticles(ParticleTypes.FLASH, center.x, center.y + 1.2, center.z,
+                        2, 0, 0, 0, 0);
+                level.sendParticles(ParticleTypes.EXPLOSION_EMITTER,
+                        center.x, center.y + 0.8, center.z, 1, 0, 0, 0, 0);
             }
             return;
         }
 
         if (technique == 1) {
-            for (int step = 1; step <= 18; step++) {
-                double distance = radius * step / 18.0;
-                Vec3 point = center.add(forward.scale(distance));
-                level.sendParticles(particles, point.x, point.y, point.z,
-                        5, 0.18, 0.18, 0.18, 0.025);
+            for (int step = 1; step <= 30; step++) {
+                double progress = step / 30.0;
+                Vec3 point = center.add(forward.scale(radius * progress));
+                double twist = progress * Math.PI * 12.0;
+                Vec3 offset = side.scale(Math.cos(twist) * 0.32)
+                        .add(0, Math.sin(twist) * 0.32, 0);
+                level.sendParticles(particles, point.x + offset.x, point.y + offset.y,
+                        point.z + offset.z, 4, 0.05, 0.06, 0.05, 0.025);
+                level.sendParticles(weapon.ultimateParticle,
+                        point.x - offset.x, point.y - offset.y, point.z - offset.z,
+                        2, 0.04, 0.05, 0.04, 0.018);
             }
+            Vec3 impact = center.add(forward.scale(radius));
+            level.sendParticles(ParticleTypes.FLASH, impact.x, impact.y, impact.z,
+                    1, 0, 0, 0, 0);
             return;
         }
 
-        // A broad, forward-facing crescent for the sweeping strike.
-        for (int step = -10; step <= 10; step++) {
-            double angle = Math.toRadians(step * 7.0);
+        for (int step = -16; step <= 16; step++) {
+            double angle = Math.toRadians(step * 5.0);
             Vec3 direction = forward.scale(Math.cos(angle)).add(side.scale(Math.sin(angle)));
-            Vec3 point = center.add(direction.scale(radius * 0.72));
-            level.sendParticles(particles, point.x, point.y, point.z,
-                    4, 0.16, 0.22, 0.16, 0.025);
+            Vec3 outer = center.add(direction.scale(radius * 0.72));
+            Vec3 inner = center.add(direction.scale(radius * 0.58)).add(0, 0.35, 0);
+            level.sendParticles(particles, outer.x, outer.y, outer.z,
+                    5, 0.07, 0.12, 0.07, 0.03);
+            level.sendParticles(weapon.ultimateParticle, inner.x, inner.y, inner.z,
+                    2, 0.05, 0.08, 0.05, 0.02);
         }
+        level.sendParticles(ParticleTypes.SWEEP_ATTACK, center.x, center.y, center.z,
+                1, 0, 0, 0, 0);
     }
 
     private void strike(ServerLevel level, Player player, int technique, boolean ultimate) {
@@ -253,6 +287,8 @@ public final class LegendaryWeaponItem extends Item {
             }
         }
         level.playSound(null, player.blockPosition(), ultimate ? SoundEvents.WITHER_SPAWN : SoundEvents.PLAYER_ATTACK_SWEEP,
-                SoundSource.PLAYERS, ultimate ? 0.9F : 0.8F, ultimate ? 0.75F : 1.1F);
+                SoundSource.PLAYERS, ultimate ? 1.25F : 0.95F, ultimate ? 0.62F : 0.92F);
+        if (ultimate) level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE,
+                SoundSource.PLAYERS, 0.75F, 0.8F);
     }
 }
