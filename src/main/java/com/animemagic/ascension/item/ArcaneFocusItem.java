@@ -456,10 +456,30 @@ public class ArcaneFocusItem extends Item {
     }
 
     private void pulse(ServerLevel level, Player player, ParticleOptions particle, double radius, float damage, double knockback, boolean debuff) {
-        Vec3 p = player.position().add(0, 1, 0);
-        level.sendParticles(particle, p.x, p.y, p.z, 150, radius * 0.45, 1.2, radius * 0.45, 0.12);
-        level.sendParticles(ParticleTypes.FLASH, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(radius), e -> e != player && e.isAlive() && !e.isAlliedTo(player))) {
+        Vec3 center = player.position().add(0, 0.9, 0);
+        // Layered expanding rings make the shockwave read as a deliberate spell shape.
+        for (int ring = 1; ring <= 3; ring++) {
+            double ringRadius = radius * ring / 3.0;
+            int points = Math.max(16, (int) (ringRadius * 14));
+            for (int i = 0; i < points; i++) {
+                double angle = Math.PI * 2.0 * i / points;
+                double x = center.x + Math.cos(angle) * ringRadius;
+                double z = center.z + Math.sin(angle) * ringRadius;
+                double y = center.y + Math.sin(angle * 3 + ring) * 0.18;
+                level.sendParticles(particle, x, y, z, 2, 0.04, 0.08, 0.04, 0.012);
+            }
+        }
+        level.sendParticles(ParticleTypes.FLASH, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+        level.sendParticles(particle, center.x, center.y, center.z, 36, 0.35, 0.5, 0.35, 0.035);
+
+        AABB area = player.getBoundingBox().inflate(radius, 2.5, radius);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
+                e -> e != player && e.isAlive() && !e.isAlliedTo(player))) {
+            double dx = target.getX() - center.x;
+            double dz = target.getZ() - center.z;
+            double horizontalDistance = Math.sqrt(dx * dx + dz * dz);
+            if (horizontalDistance > radius + target.getBbWidth() * 0.5
+                    || Math.abs(target.getY() + target.getBbHeight() * 0.5 - center.y) > 2.5) continue;
             if (damage > 0) target.hurt(level.damageSources().magic(), damage);
             if (knockback > 0) {
                 Vec3 away = target.position().subtract(player.position()).normalize();
