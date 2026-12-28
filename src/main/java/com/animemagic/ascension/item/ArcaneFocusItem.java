@@ -203,7 +203,7 @@ public class ArcaneFocusItem extends Item {
             case 3 -> celestialGuard(level, player, origin);
             case 4 -> beam(level, player, origin, look, ParticleTypes.FLAME, 11, 8.0F);
             case 5 -> pulse(level, player, ParticleTypes.SNOWFLAKE, 5.5, 5.0F, 0.8, true);
-            case 6 -> pulse(level, player, ParticleTypes.ELECTRIC_SPARK, 4.5, 7.0F, 1.4, false);
+            case 6 -> thunderLance(level, player, origin, look);
             case 7 -> beam(level, player, origin, look, ParticleTypes.SOUL_FIRE_FLAME, 9, 10.0F);
             case 8 -> pulse(level, player, ParticleTypes.END_ROD, 7, 8.0F, 1.8, false);
             case 9 -> rain(level, player, ParticleTypes.SOUL, 8, 6.0F);
@@ -493,6 +493,44 @@ public class ArcaneFocusItem extends Item {
             level.sendParticles(ParticleTypes.FLASH, destination.x, destination.y + 1.0, destination.z,
                     1, 0, 0, 0, 0);
             level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.9F, 1.2F);
+        }
+    }
+
+    private void thunderLance(ServerLevel level, Player player, Vec3 origin, Vec3 look) {
+        Vec3 direction = look.normalize();
+        Vec3 side = direction.cross(new Vec3(0, 1, 0));
+        if (side.lengthSqr() < 1.0E-5) side = new Vec3(1, 0, 0);
+        side = side.normalize();
+        Vec3 previous = origin;
+        for (int step = 1; step <= 28; step++) {
+            double distance = step * 0.42;
+            double jitter = Math.sin(step * 2.35) * 0.24;
+            Vec3 point = origin.add(direction.scale(distance)).add(side.scale(jitter));
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, point.x, point.y, point.z,
+                    5, 0.07, 0.07, 0.07, 0.04);
+            if (step % 2 == 0) {
+                Vec3 midpoint = previous.add(point).scale(0.5);
+                level.sendParticles(ParticleTypes.CRIT, midpoint.x, midpoint.y, midpoint.z,
+                        2, 0.04, 0.04, 0.04, 0.02);
+            }
+            previous = point;
+        }
+        Vec3 end = origin.add(direction.scale(11.8));
+        level.sendParticles(ParticleTypes.FLASH, end.x, end.y, end.z, 1, 0, 0, 0, 0);
+        AABB area = player.getBoundingBox().expandTowards(direction.scale(12.0)).inflate(1.35, 1.5, 1.35);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
+                entity -> entity != player && entity.isAlive() && !entity.isAlliedTo(player))) {
+            Vec3 offset = target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(origin);
+            double forward = offset.dot(direction);
+            double lateral = offset.subtract(direction.scale(forward)).length();
+            if (forward >= 0.0 && forward <= 12.0 && lateral <= 1.45) {
+                target.hurt(level.damageSources().magic(), 8.0F);
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
+                target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 80, 0));
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                        target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                        18, 0.3, 0.35, 0.3, 0.08);
+            }
         }
     }
 
