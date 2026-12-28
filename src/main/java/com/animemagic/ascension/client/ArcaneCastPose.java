@@ -2,6 +2,7 @@ package com.animemagic.ascension.client;
 
 import com.animemagic.ascension.item.ArcaneFocusItem;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
@@ -23,15 +24,16 @@ public final class ArcaneCastPose {
         if (!mainStaff && !offStaff) return;
 
         // Only animate the swing belonging to the staff; don't alter ordinary sword/tool attacks.
-        boolean staffInMainHand = mainStaff && player.swingingArm == player.getMainArm()
-                || offStaff && player.swingingArm != player.getMainArm();
+        boolean staffInMainHand = player.swingingArm == InteractionHand.MAIN_HAND ? mainStaff : offStaff;
         if (!staffInMainHand) return;
 
         float progress = Mth.clamp(player.getAttackAnim(event.getPartialTick()), 0.0F, 1.0F);
         float envelope = Mth.sin(progress * Mth.PI);
         float anticipation = 1.0F - Mth.clamp(progress * 2.8F, 0.0F, 1.0F);
         float followThrough = Mth.clamp((progress - 0.48F) * 2.2F, 0.0F, 1.0F);
-        boolean right = player.swingingArm == HumanoidArm.RIGHT;
+        boolean right = player.swingingArm == InteractionHand.MAIN_HAND
+                ? player.getMainArm() == HumanoidArm.RIGHT
+                : player.getMainArm() != HumanoidArm.RIGHT;
 
         var model = event.getRenderer().getModel();
         var castArm = right ? model.rightArm : model.leftArm;
