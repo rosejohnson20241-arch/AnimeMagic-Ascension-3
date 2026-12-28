@@ -281,6 +281,7 @@ public class ArcaneFocusItem extends Item {
                 level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0, player.getZ(), 150, 3.0, 1.8, 3.0, 0.25);
             }
             case "inferno_staff" -> {
+                // Minecraft 1.21.1 uses remaining fire ticks rather than the older seconds-based method.
                 for (LivingEntity target : targets) target.setRemainingFireTicks(160);
                 level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1.0, player.getZ(), 170, 3.0, 1.5, 3.0, 0.08);
             }
