@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="animemagic"
+version="0.2.0"
+displayName="Anime Magic: Ascension"
+authors="Anime Magic: Ascension"
+description='''A cinematic anime-inspired magic mod. Wield the Arcane Focus and unleash four spells.'''
+
+[[dependencies.animemagic]]
+modId="neoforge"
+type="required"
+versionRange="[20.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.animemagic]]
+modId="minecraft"
+type="required"
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
