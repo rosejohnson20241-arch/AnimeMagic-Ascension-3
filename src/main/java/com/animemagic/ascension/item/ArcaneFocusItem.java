@@ -43,7 +43,10 @@ public class ArcaneFocusItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (level.isClientSide()) {\n            if (player.isCrouching()) clientSelectedSpell = (clientSelectedSpell + 1) % SPELLS.length;\n            return InteractionResultHolder.sidedSuccess(stack, true);\n        }
+        if (level.isClientSide()) {
+            if (player.isCrouching()) clientSelectedSpell = (clientSelectedSpell + 1) % SPELLS.length;
+            return InteractionResultHolder.sidedSuccess(stack, true);
+        }
 
         int selected = Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
         if (player.isCrouching()) {
