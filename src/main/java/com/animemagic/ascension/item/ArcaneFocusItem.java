@@ -218,10 +218,7 @@ public class ArcaneFocusItem extends Item {
             case 15 -> pulse(level, player, ParticleTypes.GLOW, 5, 6.0F, 0.6, false);
             case 16 -> beam(level, player, origin, look, ParticleTypes.CRIT, 13, 13.0F);
             case 17 -> beam(level, player, origin, look, ParticleTypes.SWEEP_ATTACK, 12, 6.0F);
-            case 18 -> {
-                pulse(level, player, ParticleTypes.SOUL, 4, 5.0F, 0.2, true);
-                player.heal(4.0F);
-            }
+            case 18 -> bloodSiphon(level, player);
             case 19 -> beam(level, player, origin, look, ParticleTypes.SNOWFLAKE, 10, 8.0F);
             case 20 -> rain(level, player, ParticleTypes.FLAME, 12, 12.0F);
             case 21 -> beam(level, player, origin, look, ParticleTypes.ENCHANT, 14, 7.0F);
@@ -232,11 +229,7 @@ public class ArcaneFocusItem extends Item {
             case 23 -> pulse(level, player, ParticleTypes.PORTAL, 8, 7.0F, 2.2, true);
             case 24 -> beam(level, player, origin, look, ParticleTypes.DRAGON_BREATH, 12, 9.0F);
             case 25 -> rain(level, player, ParticleTypes.END_ROD, 11, 8.0F);
-            case 26 -> {
-                pulse(level, player, ParticleTypes.HAPPY_VILLAGER, 6, 0.0F, 0.0, true);
-                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 240, 1));
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1));
-            }
+            case 26 -> natureBloom(level, player);
             case 27 -> pulse(level, player, ParticleTypes.DRAGON_BREATH, 7, 11.0F, 1.5, false);
             case 28 -> rain(level, player, ParticleTypes.FLASH, 14, 15.0F);
             case 29 -> {
@@ -494,6 +487,76 @@ public class ArcaneFocusItem extends Item {
                     1, 0, 0, 0, 0);
             level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.9F, 1.2F);
         }
+    }
+
+    private void natureBloom(ServerLevel level, Player player) {
+        Vec3 center = player.position();
+        for (int root = 0; root < 20; root++) {
+            double angle = Math.PI * 2.0 * root / 20.0;
+            double radius = 3.0 + 0.35 * Math.sin(root * 2.1);
+            double x = center.x + Math.cos(angle) * radius;
+            double z = center.z + Math.sin(angle) * radius;
+            for (int segment = 0; segment < 7; segment++) {
+                double y = center.y + segment * 0.32;
+                level.sendParticles(ParticleTypes.COMPOSTER, x, y, z, 3,
+                        0.12, 0.12, 0.12, 0.015);
+                if (segment % 2 == 0) {
+                    level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y, z, 1,
+                            0.08, 0.08, 0.08, 0.01);
+                }
+            }
+        }
+        level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                center.x, center.y + 1.0, center.z, 45, 2.0, 1.2, 2.0, 0.06);
+        player.heal(3.0F);
+        player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 160, 1));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 160, 1));
+
+        AABB area = player.getBoundingBox().inflate(4.8, 2.5, 4.8);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
+                entity -> entity != player && entity.isAlive() && !entity.isAlliedTo(player))) {
+            if (target.distanceToSqr(player) <= 30.0) {
+                target.hurt(level.damageSources().magic(), 5.0F);
+                target.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0));
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
+                level.sendParticles(ParticleTypes.COMPOSTER,
+                        target.getX(), target.getY() + 0.4, target.getZ(),
+                        16, 0.25, 0.3, 0.25, 0.025);
+            }
+        }
+    }
+
+    private void bloodSiphon(ServerLevel level, Player player) {
+        Vec3 center = player.position().add(0, player.getBbHeight() * 0.55, 0);
+        AABB area = player.getBoundingBox().inflate(8.0, 4.0, 8.0);
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area,
+                entity -> entity != player && entity.isAlive() && !entity.isAlliedTo(player)
+                        && entity.distanceToSqr(player) <= 64.0);
+        int drained = 0;
+        for (LivingEntity target : targets) {
+            Vec3 end = target.position().add(0, target.getBbHeight() * 0.5, 0);
+            Vec3 delta = center.subtract(end);
+            for (int step = 0; step <= 10; step++) {
+                Vec3 point = end.add(delta.scale(step / 10.0));
+                level.sendParticles(ParticleTypes.SOUL, point.x, point.y, point.z,
+                        2, 0.06, 0.06, 0.06, 0.015);
+                if (step % 3 == 0) {
+                    level.sendParticles(ParticleTypes.DAMAGE_INDICATOR,
+                            point.x, point.y, point.z, 1, 0.04, 0.04, 0.04, 0.01);
+                }
+            }
+            if (target.hurt(level.damageSources().magic(), 5.0F)) {
+                drained++;
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
+            }
+            level.sendParticles(ParticleTypes.SOUL,
+                    end.x, end.y, end.z, 10, 0.18, 0.22, 0.18, 0.025);
+        }
+        player.heal(Math.min(10.0F, drained * 2.0F));
+        level.sendParticles(ParticleTypes.DAMAGE_INDICATOR,
+                center.x, center.y, center.z, 36, 1.0, 0.8, 1.0, 0.035);
+        level.sendParticles(ParticleTypes.SOUL,
+                center.x, center.y, center.z, 50, 1.2, 1.0, 1.2, 0.04);
     }
 
     private void frostNova(ServerLevel level, Player player) {
