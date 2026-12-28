@@ -1,6 +1,7 @@
 package com.animemagic.ascension.client;
 
 import com.animemagic.ascension.AnimeMagicAscension;
+import com.animemagic.ascension.item.ArcaneFocusItem;
 import net.minecraft.client.KeyMapping;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
@@ -29,8 +30,8 @@ public final class ArcaneKeyHandler {
         Minecraft minecraft = Minecraft.getInstance();
         while (OPEN_ABILITY_MENU.consumeClick()) {
             if (minecraft.player == null || minecraft.screen != null) continue;
-            if (minecraft.player.getMainHandItem().is(AnimeMagicAscension.ARCANE_FOCUS.get())
-                    || minecraft.player.getOffhandItem().is(AnimeMagicAscension.ARCANE_FOCUS.get())) {
+            if (minecraft.player.getMainHandItem().getItem() instanceof ArcaneFocusItem
+                    || minecraft.player.getOffhandItem().getItem() instanceof ArcaneFocusItem) {
                 minecraft.setScreen(new AbilityMenuScreen());
             }
         }
