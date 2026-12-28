@@ -26,8 +26,13 @@ public record SelectSpellPayload(int spell) implements CustomPacketPayload {
         if (!(context.player() instanceof ServerPlayer player)) return;
         ItemStack main = player.getMainHandItem();
         ItemStack off = player.getOffhandItem();
-        if (!(main.getItem() instanceof ArcaneFocusItem) && !(off.getItem() instanceof ArcaneFocusItem)) return;
+        boolean mainStaff = main.getItem() instanceof ArcaneFocusItem;
+        boolean offStaff = off.getItem() instanceof ArcaneFocusItem;
+        if (!mainStaff && !offStaff) return;
         int selected = Math.floorMod(payload.spell(), ArcaneFocusItem.spellCount());
+        boolean allowed = (mainStaff && ArcaneFocusItem.canUseSpell(main, selected))
+                || (offStaff && ArcaneFocusItem.canUseSpell(off, selected));
+        if (!allowed) return;
         player.getPersistentData().putInt(ArcaneFocusItem.SPELL_TAG, selected);
         player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                 "§b✦ §f" + ArcaneFocusItem.spellName(selected) + " §7(" + (selected + 1) + "/30)"), true);
