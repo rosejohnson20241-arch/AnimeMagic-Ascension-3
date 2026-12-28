@@ -3,6 +3,7 @@ package com.animemagic.ascension.client;
 import com.animemagic.ascension.item.ArcaneFocusItem;
 import net.minecraft.world.item.ItemStack;
 import com.animemagic.ascension.network.SelectSpellPayload;
+import com.animemagic.ascension.network.SelectTechniquePayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
