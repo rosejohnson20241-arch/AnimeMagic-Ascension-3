@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "wood": "minecraft:item/blaze_rod",
-    "gem": "minecraft:item/blaze_powder"
+    "wood": "animemagic:item/inferno_material",
+    "gem": "animemagic:item/arcane_gem"
   },
   "elements": [
     {

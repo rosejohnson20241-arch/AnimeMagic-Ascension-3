@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "wood": "minecraft:item/prismarine_shard",
-    "gem": "minecraft:item/prismarine_crystals"
+    "wood": "animemagic:item/frost_material",
+    "gem": "animemagic:item/arcane_gem"
   },
   "elements": [
     {

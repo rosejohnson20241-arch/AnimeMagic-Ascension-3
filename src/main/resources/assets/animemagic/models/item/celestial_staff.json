@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:item/handheld",
   "textures": {
-    "wood": "minecraft:item/gold_ingot",
-    "gem": "minecraft:item/glowstone_dust"
+    "wood": "animemagic:item/celestial_material",
+    "gem": "animemagic:item/arcane_gem"
   },
   "elements": [
     {
