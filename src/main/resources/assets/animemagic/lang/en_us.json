@@ -10,4 +10,13 @@
   "item.animemagic.phoenix_bow": "Phoenix Bow",
   "key.categories.animemagic": "Anime Magic",
   "key.animemagic.open_ability_menu": "Open Ability Menu"
+,
+  "item.animemagic.astral_staff": "Astral Staff",
+  "item.animemagic.void_staff": "Void Staff",
+  "item.animemagic.inferno_staff": "Inferno Staff",
+  "item.animemagic.celestial_staff": "Celestial Staff",
+  "item.animemagic.thunder_staff": "Thunder Staff",
+  "item.animemagic.frost_staff": "Frost Staff",
+  "item.animemagic.nature_staff": "Nature Staff",
+  "item.animemagic.blood_staff": "Blood Staff"
 }
