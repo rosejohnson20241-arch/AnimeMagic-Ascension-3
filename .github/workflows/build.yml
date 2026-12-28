@@ -2,8 +2,9 @@ name: Build Anime Magic Mod
 
 on:
   workflow_dispatch:
+  pull_request:
   push:
-    branches: [main]
+    branches: [main, feature/legendary-weapons]
 
 jobs:
   build:
