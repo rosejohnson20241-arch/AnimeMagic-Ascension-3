@@ -67,7 +67,9 @@ public final class LegendaryWeaponItem extends Item {
                                 List<Component> tooltip, net.minecraft.world.item.TooltipFlag flag) {
         tooltip.add(Component.literal("§6§l" + weapon.displayName));
         tooltip.add(Component.literal("§7A legendary weapon bound to elemental power."));
-        tooltip.add(Component.literal("§bThree unique combat techniques"));
+        tooltip.add(Component.literal("§bI. " + techniqueName(0)));
+        tooltip.add(Component.literal("§bII. " + techniqueName(1)));
+        tooltip.add(Component.literal("§bIII. " + techniqueName(2)));
         tooltip.add(Component.literal("§eSprint + right-click: Cycle technique"));
         tooltip.add(Component.literal("§eRight-click: Use current technique"));
         tooltip.add(Component.literal("§cSneak + right-click: Unleash ultimate"));
