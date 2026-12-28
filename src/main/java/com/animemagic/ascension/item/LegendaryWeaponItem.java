@@ -129,7 +129,7 @@ public final class LegendaryWeaponItem extends Item {
             target.push(push.x, ultimate ? 0.8 : 0.35, push.z);
             target.hurtMarked = true;
             if (weapon == Weapon.INFERNO_BLADE || weapon == Weapon.PHOENIX_BOW) {
-                target.setSecondsOnFire(ultimate ? 8 : 3);
+                target.igniteForSeconds(ultimate ? 8.0F : 3.0F);
             } else if (weapon == Weapon.CHRONOS_DAGGERS || weapon == Weapon.VOID_REAPER) {
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ultimate ? 100 : 40, ultimate ? 2 : 0));
             }
