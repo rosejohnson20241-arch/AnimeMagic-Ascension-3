@@ -123,7 +123,7 @@ public class ArcaneFocusItem extends Item {
         };
     }
 
-    private void cast(ServerLevel level, Player player, int spell) {
+    private void cast(ServerLevel level, Player player, int spell, int technique) {
         Vec3 look = player.getLookAngle().normalize();
         Vec3 origin = player.position().add(0, player.getBbHeight() * 0.65, 0);
         switch (spell) {
@@ -177,7 +177,15 @@ public class ArcaneFocusItem extends Item {
             }
             default -> astralBurst(level, player, origin);
         }
-        level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.85F, 0.8F + spell * 0.015F);
+        if (technique == 1) {
+            pulse(level, player, ParticleTypes.ENCHANT, 4.5, 3.5F, 0.9, false);
+            damageRadius(level, player, 4.5, 5.0F, 0.8);
+        } else if (technique == 2) {
+            pulse(level, player, ParticleTypes.FLASH, 7.0, 8.0F, 1.5, false);
+            pulse(level, player, ParticleTypes.END_ROD, 6.0, 5.0F, 1.1, true);
+            damageRadius(level, player, 7.0, 12.0F, 1.4);
+        }
+        level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.85F, 0.8F + spell * 0.015F + technique * 0.12F);
     }
 
     private void astralBurst(ServerLevel level, Player player, Vec3 origin) {
