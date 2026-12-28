@@ -453,9 +453,45 @@ public class ArcaneFocusItem extends Item {
             destination = candidate;
         }
         if (destination.distanceToSqr(start) > 0.25) {
-            level.sendParticles(ParticleTypes.PORTAL, start.x, start.y + 1, start.z, 55, 0.5, 0.8, 0.5, 0.8);
+            Vec3 travel = destination.subtract(start);
+            Vec3 direction = travel.normalize();
+            Vec3 side = direction.cross(new Vec3(0, 1, 0));
+            if (side.lengthSqr() < 1.0E-5) side = new Vec3(1, 0, 0);
+            side = side.normalize();
+            Vec3 vertical = direction.cross(side).normalize();
+
+            // A pair of rotating rift gates frame the departure and arrival.
+            for (int gate = 0; gate < 2; gate++) {
+                Vec3 center = (gate == 0 ? start : destination).add(0, 1.0, 0);
+                for (int point = 0; point < 32; point++) {
+                    double angle = Math.PI * 2.0 * point / 32.0;
+                    Vec3 offset = side.scale(Math.cos(angle) * 0.9)
+                            .add(vertical.scale(Math.sin(angle) * 1.35));
+                    Vec3 position = center.add(offset);
+                    level.sendParticles(ParticleTypes.REVERSE_PORTAL, position.x, position.y, position.z,
+                            3, 0.035, 0.035, 0.035, 0.025);
+                }
+                level.sendParticles(ParticleTypes.PORTAL, center.x, center.y, center.z,
+                        28, 0.35, 0.55, 0.35, 0.22);
+            }
+
+            // A twisting trail connects both gates to sell the rift dash.
+            for (int step = 1; step < 16; step++) {
+                double progress = step / 16.0;
+                Vec3 center = start.add(travel.scale(progress)).add(0, 1.0, 0);
+                double angle = progress * Math.PI * 10.0;
+                Vec3 offset = side.scale(Math.cos(angle) * 0.32)
+                        .add(vertical.scale(Math.sin(angle) * 0.32));
+                Vec3 position = center.add(offset);
+                level.sendParticles(ParticleTypes.PORTAL, position.x, position.y, position.z,
+                        5, 0.08, 0.08, 0.08, 0.04);
+            }
+
             player.teleportTo(destination.x, destination.y, destination.z);
-            level.sendParticles(ParticleTypes.PORTAL, destination.x, destination.y + 1, destination.z, 65, 0.6, 0.9, 0.6, 0.9);
+            level.sendParticles(ParticleTypes.REVERSE_PORTAL, destination.x, destination.y + 1.0, destination.z,
+                    55, 0.55, 0.8, 0.55, 0.18);
+            level.sendParticles(ParticleTypes.FLASH, destination.x, destination.y + 1.0, destination.z,
+                    1, 0, 0, 0, 0);
             level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.9F, 1.2F);
         }
     }
