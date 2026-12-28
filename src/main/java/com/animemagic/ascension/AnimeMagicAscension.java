@@ -1,7 +1,7 @@
 
 package com.animemagic.ascension;
 
-import com.animemagic.ascension.item.ArcaneFocusItem;
+import com.animemagic.ascension.item.ArcaneFocusItem;\nimport com.animemagic.ascension.client.ArcaneControllerHud;\nimport net.neoforged.fml.loading.FMLEnvironment;\nimport net.neoforged.api.distmarker.Dist;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -37,6 +37,6 @@ public final class AnimeMagicAscension {
 
     public AnimeMagicAscension(IEventBus modBus) {
         ITEMS.register(modBus);
-        TABS.register(modBus);
+        TABS.register(modBus);\n        if (FMLEnvironment.dist == Dist.CLIENT) {\n            ArcaneControllerHud.register(modBus);\n        }
     }
 }
