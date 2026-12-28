@@ -39,28 +39,16 @@ public final class ArcaneControllerHud {
                     int selected = Math.floorMod(ArcaneFocusItem.getClientSelectedSpell(), SPELLS.length);
                     int left = 10;
                     int top = 28;
-                    int panelWidth = 188;
-                    int panelHeight = 54;
+                    int panelWidth = 220;
+                    int panelHeight = 66;
                     graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xCC100D20);
                     graphics.fill(left, top, left + panelWidth, top + 2, 0xFFB56CFF);
                     graphics.drawString(minecraft.font, Component.literal("✦ ASCENDANT ARCANA"), left + 8, top + 7, 0xFFE7C8FF, false);
                     graphics.drawString(minecraft.font, Component.literal("Selected: " + SPELLS[selected]), left + 8, top + 21, 0xFFFFE7A8, false);
                     graphics.fill(left + 8, top + 34, left + panelWidth - 8, top + 35, 0x887F69A8);
-                    graphics.drawString(minecraft.font, Component.literal("SNEAK + RIGHT CLICK  •  NEXT SPELL"), left + 8, top + 41, 0xFFBFA8E8, false);
-                    graphics.drawString(minecraft.font, Component.literal("RIGHT CLICK  •  CAST SPELL"), left + 8, top + 53, 0xFFBFA8E8, false);
-                    graphics.drawString(minecraft.font, Component.literal("SPELL CODEX"), left + 8, top + 69, 0xFF75E8FF, false);
+                    graphics.drawString(minecraft.font, Component.literal("V  •  OPEN ABILITY MENU"), left + 8, top + 41, 0xFFBFA8E8, false);
+                    graphics.drawString(minecraft.font, Component.literal("RIGHT CLICK  •  CAST SELECTED"), left + 8, top + 53, 0xFFBFA8E8, false);
 
-                    for (int i = 0; i < 30; i++) {
-                        int column = i / 15;
-                        int row = i % 15;
-                        int x = left + 8 + column * 91;
-                        int y = top + 81 + row * 3;
-                        if (i == selected) {
-                            graphics.fill(x - 2, y - 1, x + 85, y + 9, 0xAA7040A0);
-                        }
-                        String label = (i + 1) + ". " + SPELLS[i];
-                        graphics.drawString(minecraft.font, Component.literal(label), x, y, i == selected ? 0xFFFFFFFF : 0xFFB9B1C8, false);
-                    }
                 });
     }
 }
