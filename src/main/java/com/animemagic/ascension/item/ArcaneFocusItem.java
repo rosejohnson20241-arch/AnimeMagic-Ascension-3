@@ -470,16 +470,46 @@ public class ArcaneFocusItem extends Item {
     }
 
     private void beam(ServerLevel level, Player player, Vec3 origin, Vec3 look, ParticleOptions particle, int length, float damage) {
-        for (int step = 1; step <= length * 2; step++) {
-            Vec3 point = origin.add(look.scale(step * 0.5));
-            level.sendParticles(particle, point.x, point.y, point.z, 7, 0.22, 0.22, 0.22, 0.025);
+        Vec3 direction = look.normalize();
+        Vec3 side = direction.cross(new Vec3(0, 1, 0));
+        if (side.lengthSqr() < 1.0E-5) side = new Vec3(1, 0, 0);
+        side = side.normalize();
+        Vec3 vertical = direction.cross(side).normalize();
+
+        // A bright central beam with two twisting outer strands.
+        for (int step = 1; step <= length * 4; step++) {
+            double distance = step * 0.25;
+            Vec3 point = origin.add(direction.scale(distance));
+            level.sendParticles(particle, point.x, point.y, point.z,
+                    5, 0.10, 0.10, 0.10, 0.012);
+            double angle = distance * 2.8;
+            for (int strand = -1; strand <= 1; strand += 2) {
+                Vec3 offset = side.scale(Math.cos(angle) * 0.38 * strand)
+                        .add(vertical.scale(Math.sin(angle) * 0.38));
+                Vec3 ribbon = point.add(offset);
+                level.sendParticles(particle, ribbon.x, ribbon.y, ribbon.z,
+                        2, 0.035, 0.035, 0.035, 0.006);
+            }
         }
-        AABB path = player.getBoundingBox().expandTowards(look.scale(length)).inflate(1.35);
-        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, path, e -> e != player && e.isAlive() && !e.isAlliedTo(player))) {
-            Vec3 direction = target.position().subtract(origin).normalize();
-            if (direction.dot(look) > 0.55) {
-                target.hurt(level.damageSources().magic(), damage);
-                target.knockback(0.65, -look.x, -look.z);
+
+        Vec3 endpoint = origin.add(direction.scale(length));
+        level.sendParticles(ParticleTypes.FLASH, endpoint.x, endpoint.y, endpoint.z, 1, 0, 0, 0, 0);
+        level.sendParticles(particle, endpoint.x, endpoint.y, endpoint.z,
+                32, 0.55, 0.55, 0.55, 0.045);
+
+        AABB path = player.getBoundingBox().expandTowards(direction.scale(length)).inflate(1.6);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, path,
+                e -> e != player && e.isAlive() && !e.isAlliedTo(player))) {
+            Vec3 offset = target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(origin);
+            double along = offset.dot(direction);
+            if (along >= 0.0 && along <= length) {
+                double distanceFromBeam = offset.subtract(direction.scale(along)).length();
+                if (distanceFromBeam <= 1.15 + target.getBbWidth() * 0.5) {
+                    target.hurt(level.damageSources().magic(), damage);
+                    target.knockback(0.65, -direction.x, -direction.z);
+                    level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY() + target.getBbHeight() * 0.5,
+                            target.getZ(), 12, 0.3, 0.35, 0.3, 0.08);
+                }
             }
         }
     }
