@@ -5,6 +5,7 @@ import com.animemagic.ascension.item.LegendaryWeaponItem;
 import com.animemagic.ascension.client.ArcaneControllerHud;
 import com.animemagic.ascension.client.ArcaneKeyHandler;
 import com.animemagic.ascension.client.ArcaneStaffColors;
+import com.animemagic.ascension.client.ArcaneCastPose;
 import com.animemagic.ascension.network.SelectSpellPayload;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -18,6 +19,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(AnimeMagicAscension.MOD_ID)
 public final class AnimeMagicAscension {
@@ -89,6 +91,7 @@ public final class AnimeMagicAscension {
             ArcaneControllerHud.register(modBus);
             ArcaneKeyHandler.register(modBus);
             modBus.addListener(ArcaneStaffColors::register);
+            NeoForge.EVENT_BUS.addListener(ArcaneCastPose::onRenderPlayer);
         }
     }
 }
