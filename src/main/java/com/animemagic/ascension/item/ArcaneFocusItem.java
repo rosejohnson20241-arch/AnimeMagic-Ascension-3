@@ -536,11 +536,28 @@ public class ArcaneFocusItem extends Item {
 
     private void rain(ServerLevel level, Player player, ParticleOptions particle, int radius, float damage) {
         Vec3 center = player.position();
-        for (int i = 0; i < 24; i++) {
-            double angle = (Math.PI * 2 * i) / 24.0;
-            double x = center.x + Math.cos(angle) * radius * 0.55;
-            double z = center.z + Math.sin(angle) * radius * 0.55;
-            level.sendParticles(particle, x, center.y + 2.5, z, 10, 0.35, 1.8, 0.35, 0.06);
+        // Falling spell columns spiral inward instead of appearing as one scattered burst.
+        for (int column = 0; column < 28; column++) {
+            double angle = column * 2.399963229728653;
+            double distance = radius * (0.28 + 0.68 * ((column % 7) / 6.0));
+            double x = center.x + Math.cos(angle) * distance;
+            double z = center.z + Math.sin(angle) * distance;
+            double startY = center.y + 5.0 + (column % 4) * 0.65;
+            for (int segment = 0; segment < 5; segment++) {
+                double y = startY - segment * 0.85;
+                level.sendParticles(particle, x, y, z, 3, 0.12, 0.18, 0.12, 0.018);
+            }
+            if (column % 4 == 0) {
+                level.sendParticles(ParticleTypes.FLASH, x, center.y + 0.15, z, 1, 0, 0, 0, 0);
+            }
+        }
+
+        // A ground-level rune ring marks the spell's actual damage area.
+        for (int i = 0; i < 48; i++) {
+            double angle = Math.PI * 2.0 * i / 48.0;
+            double x = center.x + Math.cos(angle) * radius;
+            double z = center.z + Math.sin(angle) * radius;
+            level.sendParticles(particle, x, center.y + 0.12, z, 2, 0.04, 0.05, 0.04, 0.008);
         }
         damageRadius(level, player, radius, damage, 0.9);
     }
