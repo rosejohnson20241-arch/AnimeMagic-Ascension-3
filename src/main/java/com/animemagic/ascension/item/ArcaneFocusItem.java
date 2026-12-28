@@ -23,6 +23,8 @@ import java.util.List;
 public class ArcaneFocusItem extends Item {
     private static final String SPELL_TAG = "AnimeMagicSpell";
     private static final String COOLDOWN_TAG = "AnimeMagicCooldown";
+    private static int clientSelectedSpell = 0;
+    public static int getClientSelectedSpell() { return clientSelectedSpell; }
     private static final String[] SPELLS = {
         "Astral Burst", "Void Step", "Crimson Arc", "Celestial Guard",
         "Solar Lance", "Frost Nova", "Thunderclap", "Dragon's Breath",
@@ -41,7 +43,7 @@ public class ArcaneFocusItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (level.isClientSide()) return InteractionResultHolder.sidedSuccess(stack, true);
+        if (level.isClientSide()) {\n            if (player.isCrouching()) clientSelectedSpell = (clientSelectedSpell + 1) % SPELLS.length;\n            return InteractionResultHolder.sidedSuccess(stack, true);\n        }
 
         int selected = Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
         if (player.isCrouching()) {
