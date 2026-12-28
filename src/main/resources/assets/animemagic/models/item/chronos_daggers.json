@@ -2,7 +2,7 @@
   "parent": "minecraft:item/handheld",
   "textures": {
     "metal": "minecraft:block/cut_copper",
-    "accent": "minecraft:block/clock"
+    "accent": "minecraft:block/amethyst_block"
   },
   "elements": [
     {
