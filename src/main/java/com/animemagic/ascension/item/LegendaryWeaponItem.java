@@ -1,0 +1,153 @@
+package com.animemagic.ascension.item;
+
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * First playable implementation of the legendary weapon family.
+ * Sprint + use cycles three techniques; sneak + use unleashes the weapon ultimate.
+ */
+public final class LegendaryWeaponItem extends Item {
+    private static final String COOLDOWN_PREFIX = "AnimeMagicWeaponCooldown_";
+    private static final String TECHNIQUE_PREFIX = "AnimeMagicWeaponTechnique_";
+    private final Weapon weapon;
+
+    public enum Weapon {
+        INFERNO_BLADE("Inferno Blade", ParticleTypes.FLAME, ParticleTypes.SOUL_FIRE_FLAME, 12.0F, 6.0, 1.2),
+        VOID_REAPER("Void Reaper", ParticleTypes.PORTAL, ParticleTypes.DRAGON_BREATH, 11.0F, 7.0, 1.0),
+        HEAVENS_WRATH("Heaven's Wrath", ParticleTypes.END_ROD, ParticleTypes.FIREWORK, 10.0F, 6.5, 1.0),
+        THUNDER_SOVEREIGN("Thunder Sovereign", ParticleTypes.ELECTRIC_SPARK, ParticleTypes.FLASH, 10.0F, 5.5, 1.5),
+        ECLIPSE_DUAL_BLADES("Eclipse Dual Blades", ParticleTypes.PORTAL, ParticleTypes.SQUID_INK, 9.0F, 5.0, 1.8),
+        WORLDBREAKER_GREATSWORD("Worldbreaker Greatsword", ParticleTypes.CRIT, ParticleTypes.EXPLOSION, 16.0F, 7.0, 0.8),
+        CHRONOS_DAGGERS("Chronos Daggers", ParticleTypes.END_ROD, ParticleTypes.WITCH, 8.0F, 5.0, 2.0),
+        PHOENIX_BOW("Phoenix Bow", ParticleTypes.FLAME, ParticleTypes.LAVA, 10.0F, 12.0, 1.0);
+
+        final String displayName;
+        final ParticleOptions particle;
+        final ParticleOptions ultimateParticle;
+        final float damage;
+        final double range;
+        final double knockback;
+
+        Weapon(String displayName, ParticleOptions particle, ParticleOptions ultimateParticle,
+               float damage, double range, double knockback) {
+            this.displayName = displayName;
+            this.particle = particle;
+            this.ultimateParticle = ultimateParticle;
+            this.damage = damage;
+            this.range = range;
+            this.knockback = knockback;
+        }
+    }
+
+    public LegendaryWeaponItem(Weapon weapon, Properties properties) {
+        super(properties);
+        this.weapon = weapon;
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (level.isClientSide()) {
+            return InteractionResultHolder.sidedSuccess(stack, true);
+        }
+
+        ServerLevel server = (ServerLevel) level;
+        String key = weapon.name();
+        if (player.isSprinting() && !player.isShiftKeyDown()) {
+            int next = (player.getPersistentData().getInt(TECHNIQUE_PREFIX + key) + 1) % 3;
+            player.getPersistentData().putInt(TECHNIQUE_PREFIX + key, next);
+            player.displayClientMessage(Component.literal("§b" + weapon.displayName + " §7technique: §f" + techniqueName(next)), true);
+            server.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE,
+                    SoundSource.PLAYERS, 0.8F, 1.0F + next * 0.2F);
+            return InteractionResultHolder.sidedSuccess(stack, false);
+        }
+
+        boolean ultimate = player.isShiftKeyDown();
+        String cooldownKey = COOLDOWN_PREFIX + key + (ultimate ? "_ultimate" : "");
+        long now = level.getGameTime();
+        long readyAt = player.getPersistentData().getLong(cooldownKey);
+        if (now < readyAt) {
+            player.displayClientMessage(Component.literal("§c" + weapon.displayName + " recharging: "
+                    + ((readyAt - now + 19) / 20) + "s"), true);
+            return InteractionResultHolder.sidedSuccess(stack, false);
+        }
+
+        int technique = Math.floorMod(player.getPersistentData().getInt(TECHNIQUE_PREFIX + key), 3);
+        strike(server, player, technique, ultimate);
+        player.getPersistentData().putLong(cooldownKey, now + (ultimate ? 20L * 45 : 20L * 5));
+        return InteractionResultHolder.sidedSuccess(stack, false);
+    }
+
+    private String techniqueName(int index) {
+        return switch (index) {
+            case 0 -> "Special Strike";
+            case 1 -> "Arc Technique";
+            default -> "Rising Technique";
+        };
+    }
+
+    private void strike(ServerLevel level, Player player, int technique, boolean ultimate) {
+        Vec3 look = player.getLookAngle().normalize();
+        Vec3 center = player.position().add(look.scale(ultimate ? 3.0 : 2.0)).add(0, 1.0, 0);
+        double radius = ultimate ? weapon.range * 1.65 : weapon.range * (technique == 1 ? 1.2 : 0.85);
+        float damage = weapon.damage * (ultimate ? 3.2F : technique == 2 ? 1.35F : 1.0F);
+        ParticleOptions particles = ultimate ? weapon.ultimateParticle : weapon.particle;
+
+        level.sendParticles(particles, center.x, center.y, center.z,
+                ultimate ? 180 : 65, radius * 0.35, 1.5, radius * 0.35, 0.18);
+        if (ultimate) {
+            level.sendParticles(ParticleTypes.FLASH, center.x, center.y, center.z, 2, 0, 0, 0, 0);
+            player.displayClientMessage(Component.literal("§6§l" + weapon.displayName + ": ULTIMATE!"), true);
+        } else {
+            player.displayClientMessage(Component.literal("§b" + weapon.displayName + ": " + techniqueName(technique)), true);
+        }
+
+        AABB area = player.getBoundingBox().inflate(radius).move(look.scale(ultimate ? 1.5 : 0.5));
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area,
+                target -> target != player && target.isAlive() && target.isAttackable());
+        for (LivingEntity target : targets) {
+            target.hurt(level.damageSources().playerAttack(player), damage);
+            Vec3 push = target.position().subtract(player.position()).normalize().scale(weapon.knockback);
+            target.push(push.x, ultimate ? 0.8 : 0.35, push.z);
+            target.hurtMarked = true;
+            if (weapon == Weapon.INFERNO_BLADE || weapon == Weapon.PHOENIX_BOW) {
+                target.setSecondsOnFire(ultimate ? 8 : 3);
+            } else if (weapon == Weapon.CHRONOS_DAGGERS || weapon == Weapon.VOID_REAPER) {
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ultimate ? 100 : 40, ultimate ? 2 : 0));
+            }
+        }
+
+        if (weapon == Weapon.HEAVENS_WRATH && ultimate) {
+            player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 160, 1));
+            player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
+        }
+        if (weapon == Weapon.THUNDER_SOVEREIGN && technique == 2 && !ultimate) {
+            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 80, 1));
+        }
+        if (weapon == Weapon.CHRONOS_DAGGERS && ultimate) {
+            for (LivingEntity target : targets) {
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 160, 4));
+            }
+        }
+        level.playSound(null, player.blockPosition(), ultimate ? SoundEvents.WITHER_SPAWN : SoundEvents.PLAYER_ATTACK_SWEEP,
+                SoundSource.PLAYERS, ultimate ? 0.9F : 0.8F, ultimate ? 0.75F : 1.1F);
+    }
+}
