@@ -107,7 +107,8 @@ public class ArcaneFocusItem extends Item {
         if (now < readyAt) {
             player.displayClientMessage(Component.literal("§c" + SPELLS[selected] + " is recharging: " + ((readyAt - now + 19) / 20) + "s"), true);
         } else {
-            int technique = Math.floorMod(player.getPersistentData().getInt(TECHNIQUE_TAG), 3);\n            cast((ServerLevel) level, player, selected, technique);
+            int technique = Math.floorMod(player.getPersistentData().getInt(TECHNIQUE_TAG), 3);
+            cast((ServerLevel) level, player, selected, technique);
             player.getPersistentData().putLong(COOLDOWN_TAG + selected, now + cooldown(selected));
         }
         return InteractionResultHolder.sidedSuccess(stack, false);
