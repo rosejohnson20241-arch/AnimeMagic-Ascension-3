@@ -421,7 +421,24 @@ public class ArcaneFocusItem extends Item {
     }
 
     private void astralBurst(ServerLevel level, Player player, Vec3 origin) {
-        level.sendParticles(ParticleTypes.END_ROD, origin.x, origin.y, origin.z, 90, 1.8, 1.2, 1.8, 0.12);
+        // Eight radiant spokes with a smaller inner star ring.
+        for (int spoke = 0; spoke < 8; spoke++) {
+            double angle = Math.PI * 2.0 * spoke / 8.0;
+            Vec3 direction = new Vec3(Math.cos(angle), 0.18 * (spoke % 2 == 0 ? 1 : -1), Math.sin(angle));
+            for (int step = 1; step <= 12; step++) {
+                Vec3 point = origin.add(direction.scale(step * 0.42));
+                level.sendParticles(ParticleTypes.END_ROD, point.x, point.y, point.z,
+                        3, 0.06, 0.08, 0.06, 0.012);
+            }
+        }
+        for (int i = 0; i < 40; i++) {
+            double angle = Math.PI * 2.0 * i / 40.0;
+            double radius = 2.0 + (i % 2) * 0.35;
+            double x = origin.x + Math.cos(angle) * radius;
+            double z = origin.z + Math.sin(angle) * radius;
+            level.sendParticles(ParticleTypes.WITCH, x, origin.y, z, 2, 0.04, 0.08, 0.04, 0.01);
+        }
+        level.sendParticles(ParticleTypes.END_ROD, origin.x, origin.y, origin.z, 55, 1.0, 0.8, 1.0, 0.09);
         level.sendParticles(ParticleTypes.FLASH, origin.x, origin.y, origin.z, 1, 0, 0, 0, 0);
         damageRadius(level, player, 5.5, 9.0F, 1.1);
     }
@@ -451,8 +468,21 @@ public class ArcaneFocusItem extends Item {
         player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 180, 1));
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 180, 1));
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 0));
-        level.sendParticles(ParticleTypes.END_ROD, origin.x, origin.y, origin.z, 100, 0.9, 1.0, 0.9, 0.08);
-        level.sendParticles(ParticleTypes.ENCHANT, origin.x, origin.y, origin.z, 80, 1.0, 1.0, 1.0, 1.0);
+        // Two intersecting luminous hoops form a visible protective ward.
+        for (int ring = 0; ring < 2; ring++) {
+            for (int i = 0; i < 48; i++) {
+                double angle = Math.PI * 2.0 * i / 48.0;
+                double radius = 1.15;
+                double xOffset = Math.cos(angle) * radius;
+                double zOffset = Math.sin(angle) * radius;
+                double yOffset = ring == 0 ? Math.sin(angle) * 0.8 : Math.cos(angle) * 0.8;
+                level.sendParticles(ParticleTypes.END_ROD,
+                        origin.x + xOffset, origin.y + yOffset, origin.z + zOffset,
+                        2, 0.025, 0.035, 0.025, 0.006);
+            }
+        }
+        level.sendParticles(ParticleTypes.ENCHANT, origin.x, origin.y, origin.z, 65, 0.75, 0.9, 0.75, 0.65);
+        level.sendParticles(ParticleTypes.FLASH, origin.x, origin.y, origin.z, 1, 0, 0, 0, 0);
     }
 
     private void pulse(ServerLevel level, Player player, ParticleOptions particle, double radius, float damage, double knockback, boolean debuff) {
