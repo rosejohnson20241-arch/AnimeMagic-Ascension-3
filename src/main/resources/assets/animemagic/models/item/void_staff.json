@@ -2,7 +2,7 @@
   "parent": "minecraft:item/handheld",
   "textures": {
     "wood": "animemagic:item/void_material",
-    "gem": "animemagic:item/arcane_gem"
+    "gem": "animemagic:item/void_gem"
   },
   "elements": [
     {
