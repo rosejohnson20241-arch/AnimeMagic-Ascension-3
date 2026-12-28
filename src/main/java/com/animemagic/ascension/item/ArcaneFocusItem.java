@@ -335,11 +335,11 @@ public class ArcaneFocusItem extends Item {
             case "celestial_staff" -> {
                 player.heal(8.0F);
                 player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 240, 2));
-                for (LivingEntity target : targets) {
-                    if (target instanceof Player ally && ally.getTeam() != null && player.isAlliedTo(ally)) {
-                        ally.heal(6.0F);
-                        ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 160, 1));
-                    }
+                List<LivingEntity> allies = level.getEntitiesOfClass(LivingEntity.class, area,
+                    entity -> entity != player && entity.isAlive() && entity.isAlliedTo(player));
+                for (LivingEntity ally : allies) {
+                    ally.heal(6.0F);
+                    ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 160, 1));
                 }
                 level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0, player.getZ(), 160, 3.0, 2.0, 3.0, 0.1);
             }
