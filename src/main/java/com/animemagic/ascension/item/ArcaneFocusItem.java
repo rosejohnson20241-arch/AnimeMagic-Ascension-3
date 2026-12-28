@@ -277,6 +277,7 @@ public class ArcaneFocusItem extends Item {
         player.level().playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL,
                 SoundSource.PLAYERS, technique == 2 ? 1.0F : 0.72F,
                 technique == 2 ? 0.78F : 1.18F);
+        staffSignatureVisual(level, id, center, technique);
 
         // Elemental casting seal: a precise ring with alternating rune sparks.
         int runePoints = technique == 2 ? 56 : 40;
@@ -359,6 +360,177 @@ public class ArcaneFocusItem extends Item {
             }
             level.sendParticles(ParticleTypes.FLASH, center.x, center.y + 3.4, center.z,
                     1, 0, 0, 0, 0);
+        }
+    }
+
+    /** Adds a recognizable elemental seal for each staff, growing for the ultimate technique. */
+    private void staffSignatureVisual(ServerLevel level, String id, Vec3 center, int technique) {
+        double scale = technique == 2 ? 1.65 : technique == 1 ? 1.2 : 0.85;
+        int points = technique == 2 ? 64 : 40;
+        double radius = 1.05 * scale;
+        switch (id) {
+            case "astral_staff" -> {
+                for (int spoke = 0; spoke < 8; spoke++) {
+                    double angle = Math.PI * 2.0 * spoke / 8.0;
+                    for (int step = 1; step <= 8; step++) {
+                        double r = radius * step / 8.0;
+                        double x = center.x + Math.cos(angle) * r;
+                        double z = center.z + Math.sin(angle) * r;
+                        level.sendParticles(ParticleTypes.END_ROD, x, center.y + 0.15, z,
+                                2, 0.025, 0.035, 0.025, 0.006);
+                    }
+                }
+                for (int i = 0; i < points; i++) {
+                    double a = Math.PI * 2.0 * i / points;
+                    double r = radius * 0.55;
+                    level.sendParticles(ParticleTypes.ENCHANT,
+                            center.x + Math.cos(a) * r, center.y + 0.5, center.z + Math.sin(a) * r,
+                            2, 0.04, 0.06, 0.04, 0.02);
+                }
+            }
+            case "void_staff" -> {
+                for (int strand = 0; strand < 2; strand++) {
+                    for (int i = 0; i < points; i++) {
+                        double t = i / (double) (points - 1);
+                        double a = t * Math.PI * 5.0 + strand * Math.PI;
+                        double r = 0.35 + t * radius;
+                        double x = center.x + Math.cos(a) * r;
+                        double z = center.z + Math.sin(a) * r;
+                        double y = center.y + t * (technique == 2 ? 3.0 : 1.65);
+                        level.sendParticles(ParticleTypes.REVERSE_PORTAL, x, y, z,
+                                3, 0.045, 0.06, 0.045, 0.012);
+                    }
+                }
+                for (int i = 0; i < 3; i++) {
+                    double y = center.y + i * 0.7;
+                    for (int p = 0; p < 28; p++) {
+                        double a = Math.PI * 2.0 * p / 28.0;
+                        level.sendParticles(ParticleTypes.PORTAL,
+                                center.x + Math.cos(a) * radius * (0.55 + i * 0.18), y,
+                                center.z + Math.sin(a) * radius * (0.55 + i * 0.18),
+                                2, 0.035, 0.04, 0.035, 0.015);
+                    }
+                }
+            }
+            case "inferno_staff" -> {
+                for (int i = 0; i < points; i++) {
+                    double t = i / (double) points;
+                    double a = t * Math.PI * 2.0 * 2.5;
+                    double r = 0.25 + t * radius;
+                    double x = center.x + Math.cos(a) * r;
+                    double z = center.z + Math.sin(a) * r;
+                    double y = center.y + t * (technique == 2 ? 2.8 : 1.2);
+                    level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, x, y, z,
+                            3, 0.06, 0.08, 0.06, 0.012);
+                    if (i % 3 == 0) level.sendParticles(ParticleTypes.FLAME,
+                            x, y + 0.12, z, 2, 0.05, 0.08, 0.05, 0.018);
+                }
+                level.sendParticles(ParticleTypes.LAVA, center.x, center.y + 0.2, center.z,
+                        technique == 2 ? 18 : 8, 0.35, 0.15, 0.35, 0.02);
+            }
+            case "celestial_staff" -> {
+                for (int ring = 0; ring < 3; ring++) {
+                    for (int i = 0; i < points; i++) {
+                        double a = Math.PI * 2.0 * i / points;
+                        double r = radius * (0.55 + ring * 0.27);
+                        double x = center.x + Math.cos(a) * r;
+                        double z = center.z + Math.sin(a) * r;
+                        double y = center.y + ring * 0.48 + Math.sin(a * 2 + ring) * 0.12;
+                        level.sendParticles(ParticleTypes.END_ROD, x, y, z,
+                                2, 0.025, 0.035, 0.025, 0.006);
+                    }
+                }
+                for (int i = 0; i < 20; i++) {
+                    double a = Math.PI * 2.0 * i / 20.0;
+                    level.sendParticles(ParticleTypes.FIREWORK,
+                            center.x + Math.cos(a) * radius * 0.45, center.y + 0.9,
+                            center.z + Math.sin(a) * radius * 0.45, 1, 0.02, 0.02, 0.02, 0.005);
+                }
+            }
+            case "thunder_staff" -> {
+                for (int branch = 0; branch < 6; branch++) {
+                    double base = Math.PI * 2.0 * branch / 6.0;
+                    for (int step = 1; step <= 9; step++) {
+                        double t = step / 9.0;
+                        double jitter = Math.sin(step * 4.7 + branch) * 0.16;
+                        double x = center.x + Math.cos(base) * radius * t + Math.cos(base + 1.57) * jitter;
+                        double z = center.z + Math.sin(base) * radius * t + Math.sin(base + 1.57) * jitter;
+                        double y = center.y + t * (technique == 2 ? 2.6 : 1.1);
+                        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z,
+                                4, 0.035, 0.05, 0.035, 0.035);
+                    }
+                }
+                level.sendParticles(ParticleTypes.FLASH, center.x, center.y + 0.7, center.z,
+                        1, 0, 0, 0, 0);
+            }
+            case "frost_staff" -> {
+                for (int spoke = 0; spoke < 6; spoke++) {
+                    double a = Math.PI * 2.0 * spoke / 6.0;
+                    for (int step = 1; step <= 9; step++) {
+                        double r = radius * step / 9.0;
+                        double x = center.x + Math.cos(a) * r;
+                        double z = center.z + Math.sin(a) * r;
+                        level.sendParticles(ParticleTypes.SNOWFLAKE, x, center.y + 0.12, z,
+                                3, 0.025, 0.04, 0.025, 0.004);
+                        if (step % 3 == 0) level.sendParticles(ParticleTypes.ITEM_SNOWBALL,
+                                x, center.y + 0.2, z, 1, 0.02, 0.02, 0.02, 0.01);
+                    }
+                }
+                for (int i = 0; i < 32; i++) {
+                    double a = Math.PI * 2.0 * i / 32.0;
+                    level.sendParticles(ParticleTypes.SNOWFLAKE,
+                            center.x + Math.cos(a) * radius * 0.45, center.y + 0.8,
+                            center.z + Math.sin(a) * radius * 0.45, 2, 0.03, 0.04, 0.03, 0.004);
+                }
+            }
+            case "nature_staff" -> {
+                for (int petal = 0; petal < 8; petal++) {
+                    double a = Math.PI * 2.0 * petal / 8.0;
+                    for (int step = 1; step <= 8; step++) {
+                        double t = step / 8.0;
+                        double r = radius * t;
+                        double x = center.x + Math.cos(a) * r;
+                        double z = center.z + Math.sin(a) * r;
+                        double y = center.y + Math.sin(t * Math.PI) * 0.55;
+                        level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y, z,
+                                2, 0.035, 0.05, 0.035, 0.012);
+                        if (step % 2 == 0) level.sendParticles(ParticleTypes.COMPOSTER,
+                                x, y + 0.12, z, 1, 0.025, 0.035, 0.025, 0.008);
+                    }
+                }
+                for (int i = 0; i < 16; i++) {
+                    double a = Math.PI * 2.0 * i / 16.0;
+                    level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
+                            center.x + Math.cos(a) * radius * 0.5, center.y + 1.0,
+                            center.z + Math.sin(a) * radius * 0.5, 2, 0.04, 0.06, 0.04, 0.015);
+                }
+            }
+            case "blood_staff" -> {
+                for (int strand = 0; strand < 3; strand++) {
+                    for (int i = 0; i < points; i++) {
+                        double t = i / (double) (points - 1);
+                        double a = t * Math.PI * 5.0 + strand * Math.PI * 2.0 / 3.0;
+                        double r = 0.25 + t * radius;
+                        double x = center.x + Math.cos(a) * r;
+                        double z = center.z + Math.sin(a) * r;
+                        double y = center.y + t * (technique == 2 ? 2.2 : 0.85);
+                        level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, x, y, z,
+                                2, 0.035, 0.05, 0.035, 0.012);
+                        if (i % 4 == 0) level.sendParticles(ParticleTypes.CRIMSON_SPORE,
+                                x, y + 0.08, z, 2, 0.04, 0.05, 0.04, 0.008);
+                    }
+                }
+                level.sendParticles(ParticleTypes.SOUL, center.x, center.y + 0.4, center.z,
+                        technique == 2 ? 24 : 10, 0.25, 0.35, 0.25, 0.025);
+            }
+            default -> {
+                for (int i = 0; i < points; i++) {
+                    double a = Math.PI * 2.0 * i / points;
+                    level.sendParticles(ParticleTypes.ENCHANT,
+                            center.x + Math.cos(a) * radius, center.y + 0.1,
+                            center.z + Math.sin(a) * radius, 2, 0.03, 0.04, 0.03, 0.01);
+                }
+            }
         }
     }
 
