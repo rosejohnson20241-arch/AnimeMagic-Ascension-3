@@ -497,7 +497,46 @@ public class ArcaneFocusItem extends Item {
     }
 
     private void crimsonArc(ServerLevel level, Player player, Vec3 origin, Vec3 look) {
-        beam(level, player, origin, look, ParticleTypes.FLAME, 14, 7.0F);
+        Vec3 direction = look.normalize();
+        Vec3 side = direction.cross(new Vec3(0, 1, 0));
+        if (side.lengthSqr() < 1.0E-5) side = new Vec3(1, 0, 0);
+        side = side.normalize();
+        Vec3 arcCenter = origin.add(direction.scale(4.2));
+
+        // A broad, forward-facing crescent of flame rather than a straight beam.
+        for (int point = 0; point <= 32; point++) {
+            double angle = Math.PI * point / 32.0;
+            double lateral = Math.cos(angle) * 2.8;
+            double depth = Math.sin(angle) * 1.35;
+            Vec3 position = arcCenter.add(side.scale(lateral)).subtract(direction.scale(depth));
+            level.sendParticles(ParticleTypes.FLAME, position.x, position.y, position.z,
+                    4, 0.08, 0.12, 0.08, 0.018);
+            if (point % 4 == 0) {
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, position.x, position.y, position.z,
+                        3, 0.12, 0.16, 0.12, 0.025);
+            }
+        }
+        level.sendParticles(ParticleTypes.SWEEP_ATTACK, arcCenter.x, arcCenter.y, arcCenter.z,
+                1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.FLASH, arcCenter.x, arcCenter.y, arcCenter.z,
+                1, 0, 0, 0, 0);
+
+        AABB area = player.getBoundingBox().expandTowards(direction.scale(7.0)).inflate(3.2, 2.0, 3.2);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
+                entity -> entity != player && entity.isAlive() && !entity.isAlliedTo(player))) {
+            Vec3 offset = target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(origin);
+            double forward = offset.dot(direction);
+            double lateral = Math.abs(offset.dot(side));
+            if (forward >= 0.0 && forward <= 8.0 && lateral <= 3.1
+                    && Math.abs(offset.y) <= 2.4) {
+                target.hurt(level.damageSources().magic(), 7.0F);
+                target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), 60));
+                target.knockback(0.55, -direction.x, -direction.z);
+                level.sendParticles(ParticleTypes.DAMAGE_INDICATOR,
+                        target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                        8, 0.22, 0.25, 0.22, 0.04);
+            }
+        }
     }
 
     private void celestialGuard(ServerLevel level, Player player, Vec3 origin) {
