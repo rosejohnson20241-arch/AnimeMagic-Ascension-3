@@ -21,10 +21,13 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 public class ArcaneFocusItem extends Item {
-    private static final String SPELL_TAG = "AnimeMagicSpell";
+    public static final String SPELL_TAG = "AnimeMagicSpell";
     private static final String COOLDOWN_TAG = "AnimeMagicCooldown";
     private static int clientSelectedSpell = 0;
     public static int getClientSelectedSpell() { return clientSelectedSpell; }
+    public static void setClientSelectedSpell(int spell) { clientSelectedSpell = Math.floorMod(spell, SPELLS.length); }
+    public static int spellCount() { return SPELLS.length; }
+    public static String spellName(int spell) { return SPELLS[Math.floorMod(spell, SPELLS.length)]; }
     private static final String[] SPELLS = {
         "Astral Burst", "Void Step", "Crimson Arc", "Celestial Guard",
         "Solar Lance", "Frost Nova", "Thunderclap", "Dragon's Breath",
@@ -44,25 +47,17 @@ public class ArcaneFocusItem extends Item {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level.isClientSide()) {
-            if (player.isCrouching()) clientSelectedSpell = (clientSelectedSpell + 1) % SPELLS.length;
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
 
         int selected = Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
-        if (player.isCrouching()) {
-            selected = (selected + 1) % SPELLS.length;
-            player.getPersistentData().putInt(SPELL_TAG, selected);
-            player.displayClientMessage(Component.literal("§b✦ §f" + SPELLS[selected] + " §7(" + (selected + 1) + "/30)"), true);
-            level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.7F, 1.25F);
+        long now = level.getGameTime();
+        long readyAt = player.getPersistentData().getLong(COOLDOWN_TAG + selected);
+        if (now < readyAt) {
+            player.displayClientMessage(Component.literal("§c" + SPELLS[selected] + " is recharging: " + ((readyAt - now + 19) / 20) + "s"), true);
         } else {
-            long now = level.getGameTime();
-            long readyAt = player.getPersistentData().getLong(COOLDOWN_TAG + selected);
-            if (now < readyAt) {
-                player.displayClientMessage(Component.literal("§c" + SPELLS[selected] + " is recharging: " + ((readyAt - now + 19) / 20) + "s"), true);
-            } else {
-                cast((ServerLevel) level, player, selected);
-                player.getPersistentData().putLong(COOLDOWN_TAG + selected, now + cooldown(selected));
-            }
+            cast((ServerLevel) level, player, selected);
+            player.getPersistentData().putLong(COOLDOWN_TAG + selected, now + cooldown(selected));
         }
         return InteractionResultHolder.sidedSuccess(stack, false);
     }
