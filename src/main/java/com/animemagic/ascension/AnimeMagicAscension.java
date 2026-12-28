@@ -3,6 +3,9 @@ package com.animemagic.ascension;
 
 import com.animemagic.ascension.item.ArcaneFocusItem;
 import com.animemagic.ascension.client.ArcaneControllerHud;
+import com.animemagic.ascension.client.ArcaneKeyHandler;
+import com.animemagic.ascension.network.SelectSpellPayload;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.api.distmarker.Dist;
 import net.minecraft.core.registries.Registries;
@@ -38,11 +41,17 @@ public final class AnimeMagicAscension {
                             output.accept(ARCANE_FOCUS.get()))
                     .build());
 
+    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToServer(SelectSpellPayload.TYPE, SelectSpellPayload.STREAM_CODEC, SelectSpellPayload::handle);
+    }
+
     public AnimeMagicAscension(IEventBus modBus) {
         ITEMS.register(modBus);
         TABS.register(modBus);
+        modBus.addListener(AnimeMagicAscension::registerPayloads);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ArcaneControllerHud.register(modBus);
+            ArcaneKeyHandler.register(modBus);
         }
     }
 }
