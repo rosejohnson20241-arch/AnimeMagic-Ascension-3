@@ -67,6 +67,11 @@ public class AbilityMenuScreen extends Screen {
         Minecraft.getInstance().setScreen(null);
     }
 
+    private void chooseTechnique(int technique) {
+        ArcaneFocusItem.setClientSelectedTechnique(technique);
+        PacketDistributor.sendToServer(new SelectTechniquePayload(technique));
+    }
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
@@ -74,8 +79,6 @@ public class AbilityMenuScreen extends Screen {
         int left = panelLeft();
         int top = panelTop();
         int selected = Math.floorMod(ArcaneFocusItem.getClientSelectedSpell(), ArcaneFocusItem.spellCount());
-        int selectedPosition = 0;
-        for (int i = 0; i < spells.length; i++) if (spells[i] == selected) selectedPosition = i;
         int selectedColor = spellColor(selected);
 
         // Dark enchanted panel with a bright elemental border.
@@ -101,23 +104,21 @@ public class AbilityMenuScreen extends Screen {
                 Component.literal("SELECTED: " + ArcaneFocusItem.spellName(selected)),
                 left + 14, top + 33, selectedColor, false);
         int technique = ArcaneFocusItem.getClientSelectedTechnique();
-        graphics.drawString(this.font,
-                Component.literal("TECHNIQUE " + (technique + 1) + "/3: " + ArcaneFocusItem.techniqueName(selected, technique)),
-                left + 14, top + 45, 0xFFFFD98A, false);
-        graphics.fill(left + 12, top + 54, left + 508, top + 55, 0x887F69A8);
-        int previewSpell = spells[Math.floorMod(focusedPosition, spells.length)];
-        graphics.drawString(this.font,
-                Component.literal("TECHNIQUE PREVIEW: " + ArcaneFocusItem.spellName(previewSpell)),
-                left + 14, top + 59, 0xFFBFA8E8, false);
-        graphics.drawString(this.font,
-                Component.literal("I: " + ArcaneFocusItem.techniqueName(previewSpell, 0)),
-                left + 14, top + 68, 0xFF9EDCFF, false);
-        graphics.drawString(this.font,
-                Component.literal("II: " + ArcaneFocusItem.techniqueName(previewSpell, 1)),
-                left + 178, top + 68, 0xFFC9A8FF, false);
-        graphics.drawString(this.font,
-                Component.literal("III: " + ArcaneFocusItem.techniqueName(previewSpell, 2)),
-                left + 342, top + 68, 0xFFFFD08A, false);
+        graphics.drawString(this.font, Component.literal("CHOOSE TECHNIQUE:"), left + 14, top + 45, 0xFFBFA8E8, false);
+        int[] techniqueColors = {0xFF9EDCFF, 0xFFC9A8FF, 0xFFFFD08A};
+        for (int i = 0; i < 3; i++) {
+            int x = left + 14 + i * 164;
+            boolean activeTechnique = technique == i;
+            graphics.fill(x, top + 57, x + 158, top + 70, activeTechnique ? 0xFF493365 : 0xFF211A32);
+            graphics.fill(x, top + 57, x + 2, top + 70, techniqueColors[i]);
+            if (activeTechnique) {
+                graphics.fill(x + 2, top + 57, x + 158, top + 58, techniqueColors[i]);
+                graphics.fill(x + 2, top + 69, x + 158, top + 70, techniqueColors[i]);
+            }
+            String label = (i + 1) + ": " + ArcaneFocusItem.techniqueName(selected, i);
+            graphics.drawString(this.font, Component.literal(label), x + 6, top + 60,
+                    activeTechnique ? 0xFFFFFFFF : techniqueColors[i], false);
+        }
 
         for (int i = 0; i < spells.length; i++) {
             int x = tileX(i);
@@ -146,7 +147,7 @@ public class AbilityMenuScreen extends Screen {
         }
 
         graphics.drawCenteredString(this.font,
-                Component.literal("ARROWS: SELECT  •  ENTER: EQUIP  •  ESC: CLOSE"),
+                Component.literal("CLICK TECHNIQUE OR PRESS 1 / 2 / 3  •  CLICK SPELL OR ENTER"),
                 this.width / 2, top + 320, 0xFF9E91B8);
     }
 
@@ -160,6 +161,10 @@ public class AbilityMenuScreen extends Screen {
             this.focusedPosition = Math.floorMod(this.focusedPosition + 1, this.spells.length);
             return true;
         }
+        if (keyCode >= 49 && keyCode <= 51) {
+            chooseTechnique(keyCode - 49);
+            return true;
+        }
         if (keyCode == 257 || keyCode == 335) {
             chooseSpell(this.spells[this.focusedPosition]);
             return true;
@@ -170,6 +175,17 @@ public class AbilityMenuScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
+            int left = panelLeft();
+            int top = panelTop();
+            if (mouseY >= top + 57 && mouseY < top + 70) {
+                for (int technique = 0; technique < 3; technique++) {
+                    int x = left + 14 + technique * 164;
+                    if (mouseX >= x && mouseX < x + 158) {
+                        chooseTechnique(technique);
+                        return true;
+                    }
+                }
+            }
             for (int i = 0; i < spells.length; i++) {
                 int x = tileX(i);
                 int y = tileY(i);

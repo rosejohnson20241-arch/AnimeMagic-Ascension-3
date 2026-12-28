@@ -7,6 +7,7 @@ import com.animemagic.ascension.client.ArcaneKeyHandler;
 import com.animemagic.ascension.client.ArcaneStaffColors;
 import com.animemagic.ascension.client.ArcaneCastPose;
 import com.animemagic.ascension.network.SelectSpellPayload;
+import com.animemagic.ascension.network.SelectTechniquePayload;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.api.distmarker.Dist;
@@ -80,7 +81,9 @@ public final class AnimeMagicAscension {
                     }).build());
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(SelectSpellPayload.TYPE, SelectSpellPayload.STREAM_CODEC, SelectSpellPayload::handle);
+        event.registrar("1")
+                .playToServer(SelectSpellPayload.TYPE, SelectSpellPayload.STREAM_CODEC, SelectSpellPayload::handle)
+                .playToServer(SelectTechniquePayload.TYPE, SelectTechniquePayload.STREAM_CODEC, SelectTechniquePayload::handle);
     }
 
     public AnimeMagicAscension(IEventBus modBus) {

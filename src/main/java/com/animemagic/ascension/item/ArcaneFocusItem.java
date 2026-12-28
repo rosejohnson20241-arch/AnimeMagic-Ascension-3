@@ -27,7 +27,7 @@ import java.util.Arrays;
 public class ArcaneFocusItem extends Item {
     public static final String SPELL_TAG = "AnimeMagicSpell";
     private static final String COOLDOWN_TAG = "AnimeMagicCooldown";
-    private static final String TECHNIQUE_TAG = "AnimeMagicTechnique";
+    public static final String TECHNIQUE_TAG = "AnimeMagicTechnique";
     private static int clientSelectedSpell = 0;
     private static int clientSelectedTechnique = 0;
     private static final String[][] TECHNIQUES = {
@@ -65,6 +65,7 @@ public class ArcaneFocusItem extends Item {
     public static int getClientSelectedSpell() { return clientSelectedSpell; }
     public static void setClientSelectedSpell(int spell) { clientSelectedSpell = Math.floorMod(spell, SPELLS.length); }
     public static int getClientSelectedTechnique() { return clientSelectedTechnique; }
+    public static void setClientSelectedTechnique(int technique) { clientSelectedTechnique = Math.floorMod(technique, 3); }
     public static void cycleClientTechnique() { clientSelectedTechnique = (clientSelectedTechnique + 1) % 3; }
     public static String techniqueName(int spell, int technique) {
         return TECHNIQUES[Math.floorMod(spell, SPELLS.length)][Math.floorMod(technique, 3)];
