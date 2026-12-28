@@ -46,7 +46,7 @@ public class AbilityMenuScreen extends Screen {
     }
 
     private int panelTop() {
-        return (this.height - 310) / 2;
+        return (this.height - 330) / 2;
     }
 
     private int tileX(int index) {
@@ -54,7 +54,7 @@ public class AbilityMenuScreen extends Screen {
     }
 
     private int tileY(int index) {
-        return panelTop() + 55 + (index / COLUMNS) * (TILE_HEIGHT + 5);
+        return panelTop() + 72 + (index / COLUMNS) * (TILE_HEIGHT + 5);
     }
 
     private int spellColor(int index) {
@@ -79,11 +79,11 @@ public class AbilityMenuScreen extends Screen {
         int selectedColor = spellColor(selected);
 
         // Dark enchanted panel with a bright elemental border.
-        graphics.fill(left - 2, top - 2, left + 522, top + 312, 0xAA05030D);
-        graphics.fill(left, top, left + 520, top + 310, 0xF0141025);
+        graphics.fill(left - 2, top - 2, left + 522, top + 332, 0xAA05030D);
+        graphics.fill(left, top, left + 520, top + 330, 0xF0141025);
         graphics.fill(left, top, left + 520, top + 3, 0xFFB56CFF);
-        graphics.fill(left, top + 3, left + 2, top + 310, 0xFF6845A8);
-        graphics.fill(left + 518, top + 3, left + 520, top + 310, 0xFF6845A8);
+        graphics.fill(left, top + 3, left + 2, top + 330, 0xFF6845A8);
+        graphics.fill(left + 518, top + 3, left + 520, top + 330, 0xFF6845A8);
 
         graphics.drawCenteredString(this.font, Component.literal("✦  " + staffName.toUpperCase() + " ABILITIES  ✦"),
                 this.width / 2, top + 9, 0xFFFFE7A8);
@@ -105,6 +105,19 @@ public class AbilityMenuScreen extends Screen {
                 Component.literal("TECHNIQUE " + (technique + 1) + "/3: " + ArcaneFocusItem.techniqueName(selected, technique)),
                 left + 14, top + 45, 0xFFFFD98A, false);
         graphics.fill(left + 12, top + 54, left + 508, top + 55, 0x887F69A8);
+        int previewSpell = spells[Math.floorMod(focusedPosition, spells.length)];
+        graphics.drawString(this.font,
+                Component.literal("TECHNIQUE PREVIEW: " + ArcaneFocusItem.spellName(previewSpell)),
+                left + 14, top + 59, 0xFFBFA8E8, false);
+        graphics.drawString(this.font,
+                Component.literal("I: " + ArcaneFocusItem.techniqueName(previewSpell, 0)),
+                left + 14, top + 68, 0xFF9EDCFF, false);
+        graphics.drawString(this.font,
+                Component.literal("II: " + ArcaneFocusItem.techniqueName(previewSpell, 1)),
+                left + 178, top + 68, 0xFFC9A8FF, false);
+        graphics.drawString(this.font,
+                Component.literal("III: " + ArcaneFocusItem.techniqueName(previewSpell, 2)),
+                left + 342, top + 68, 0xFFFFD08A, false);
 
         for (int i = 0; i < spells.length; i++) {
             int x = tileX(i);
@@ -134,7 +147,7 @@ public class AbilityMenuScreen extends Screen {
 
         graphics.drawCenteredString(this.font,
                 Component.literal("ARROWS: SELECT  •  ENTER: EQUIP  •  ESC: CLOSE"),
-                this.width / 2, top + 300, 0xFF9E91B8);
+                this.width / 2, top + 320, 0xFF9E91B8);
     }
 
     @Override
