@@ -202,7 +202,7 @@ public class ArcaneFocusItem extends Item {
             case 2 -> crimsonArc(level, player, origin, look);
             case 3 -> celestialGuard(level, player, origin);
             case 4 -> beam(level, player, origin, look, ParticleTypes.FLAME, 11, 8.0F);
-            case 5 -> pulse(level, player, ParticleTypes.SNOWFLAKE, 5.5, 5.0F, 0.8, true);
+            case 5 -> frostNova(level, player);
             case 6 -> thunderLance(level, player, origin, look);
             case 7 -> beam(level, player, origin, look, ParticleTypes.SOUL_FIRE_FLAME, 9, 10.0F);
             case 8 -> pulse(level, player, ParticleTypes.END_ROD, 7, 8.0F, 1.8, false);
@@ -493,6 +493,55 @@ public class ArcaneFocusItem extends Item {
             level.sendParticles(ParticleTypes.FLASH, destination.x, destination.y + 1.0, destination.z,
                     1, 0, 0, 0, 0);
             level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.9F, 1.2F);
+        }
+    }
+
+    private void frostNova(ServerLevel level, Player player) {
+        Vec3 center = player.position().add(0, 0.15, 0);
+        for (int ring = 0; ring < 3; ring++) {
+            double radius = 1.8 + ring * 1.25;
+            int points = 32 + ring * 8;
+            for (int step = 0; step < points; step++) {
+                double angle = Math.PI * 2.0 * step / points;
+                double x = center.x + Math.cos(angle) * radius;
+                double z = center.z + Math.sin(angle) * radius;
+                double y = center.y + 0.08 * Math.sin(angle * 4.0 + ring);
+                level.sendParticles(ParticleTypes.SNOWFLAKE, x, y, z, 3,
+                        0.08, 0.12, 0.08, 0.015);
+                if (step % 4 == 0) {
+                    level.sendParticles(ParticleTypes.CLOUD, x, y + 0.25, z, 2,
+                            0.12, 0.2, 0.12, 0.01);
+                }
+            }
+        }
+        for (int shard = 0; shard < 12; shard++) {
+            double angle = Math.PI * 2.0 * shard / 12.0;
+            double x = center.x + Math.cos(angle) * 4.8;
+            double z = center.z + Math.sin(angle) * 4.8;
+            for (int height = 0; height < 5; height++) {
+                level.sendParticles(ParticleTypes.SNOWFLAKE, x, center.y + height * 0.32, z,
+                        5, 0.1, 0.12, 0.1, 0.02);
+            }
+        }
+        level.sendParticles(ParticleTypes.FLASH, center.x, center.y + 0.8, center.z,
+                1, 0, 0, 0, 0);
+
+        AABB area = player.getBoundingBox().inflate(5.8, 3.0, 5.8);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
+                entity -> entity != player && entity.isAlive() && !entity.isAlliedTo(player))) {
+            if (target.distanceToSqr(player) <= 34.0) {
+                target.hurt(level.damageSources().magic(), 6.0F);
+                target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 160, 2));
+                target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 80, 0));
+                Vec3 push = target.position().subtract(player.position());
+                if (push.lengthSqr() > 1.0E-5) {
+                    push = push.normalize().scale(0.7);
+                    target.push(push.x, 0.25, push.z);
+                }
+                level.sendParticles(ParticleTypes.SNOWFLAKE,
+                        target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ(),
+                        22, 0.3, 0.4, 0.3, 0.035);
+            }
         }
     }
 
