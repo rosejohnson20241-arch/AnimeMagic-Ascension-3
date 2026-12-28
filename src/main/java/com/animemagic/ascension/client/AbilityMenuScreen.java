@@ -1,6 +1,7 @@
 package com.animemagic.ascension.client;
 
 import com.animemagic.ascension.item.ArcaneFocusItem;
+import net.minecraft.world.item.ItemStack;
 import com.animemagic.ascension.network.SelectSpellPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -22,8 +23,17 @@ public class AbilityMenuScreen extends Screen {
             0xFF7DEBFF, 0xFF8CFFB2, 0xFFFF956B, 0xFFFFE08A, 0xFFFFD36E
     };
 
+    private final int[] spells;
+    private final String staffName;
+
     public AbilityMenuScreen() {
         super(Component.literal("Ascendant Ability Menu"));
+        Minecraft minecraft = Minecraft.getInstance();
+        ItemStack held = minecraft.player != null && minecraft.player.getMainHandItem().getItem() instanceof ArcaneFocusItem
+                ? minecraft.player.getMainHandItem()
+                : minecraft.player != null ? minecraft.player.getOffhandItem() : ItemStack.EMPTY;
+        this.spells = ArcaneFocusItem.spellIndices(held);
+        this.staffName = ArcaneFocusItem.staffDisplayName(held);
     }
 
     private int panelLeft() {
@@ -59,6 +69,8 @@ public class AbilityMenuScreen extends Screen {
         int left = panelLeft();
         int top = panelTop();
         int selected = Math.floorMod(ArcaneFocusItem.getClientSelectedSpell(), ArcaneFocusItem.spellCount());
+        int selectedPosition = 0;
+        for (int i = 0; i < spells.length; i++) if (spells[i] == selected) selectedPosition = i;
         int selectedColor = spellColor(selected);
 
         // Dark enchanted panel with a bright elemental border.
@@ -68,7 +80,7 @@ public class AbilityMenuScreen extends Screen {
         graphics.fill(left, top + 3, left + 2, top + 310, 0xFF6845A8);
         graphics.fill(left + 518, top + 3, left + 520, top + 310, 0xFF6845A8);
 
-        graphics.drawCenteredString(this.font, Component.literal("✦  ASCENDANT ABILITIES  ✦"),
+        graphics.drawCenteredString(this.font, Component.literal("✦  " + staffName.toUpperCase() + " ABILITIES  ✦"),
                 this.width / 2, top + 9, 0xFFFFE7A8);
         graphics.drawCenteredString(this.font, Component.literal("Choose your power  •  ESC to close"),
                 this.width / 2, top + 23, 0xFFBFA8E8);
@@ -85,13 +97,14 @@ public class AbilityMenuScreen extends Screen {
                 Component.literal("SELECTED: " + ArcaneFocusItem.spellName(selected)),
                 left + 14, top + 33, selectedColor, false);
 
-        for (int i = 0; i < ArcaneFocusItem.spellCount(); i++) {
+        for (int i = 0; i < spells.length; i++) {
             int x = tileX(i);
             int y = tileY(i);
             boolean hovered = mouseX >= x && mouseX < x + TILE_WIDTH
                     && mouseY >= y && mouseY < y + TILE_HEIGHT;
-            boolean active = i == selected;
-            int accent = spellColor(i);
+            int spell = spells[i];
+            boolean active = spell == selected;
+            int accent = spellColor(spell);
 
             graphics.fill(x, y, x + TILE_WIDTH, y + TILE_HEIGHT,
                     active ? 0xFF493365 : hovered ? 0xFF302747 : 0xFF1E1930);
@@ -100,7 +113,7 @@ public class AbilityMenuScreen extends Screen {
                 graphics.fill(x + 3, y, x + TILE_WIDTH, y + 1, accent);
                 graphics.fill(x + 3, y + TILE_HEIGHT - 1, x + TILE_WIDTH, y + TILE_HEIGHT, accent);
             }
-            String label = (i + 1) + ". " + ArcaneFocusItem.spellName(i);
+            String label = (i + 1) + ". " + ArcaneFocusItem.spellName(spell);
             graphics.drawString(this.font, Component.literal(label), x + 9, y + 6,
                     active || hovered ? 0xFFFFFFFF : 0xFFD6CDE8, false);
             if (active) {
@@ -109,19 +122,19 @@ public class AbilityMenuScreen extends Screen {
         }
 
         graphics.drawCenteredString(this.font,
-                Component.literal("30 powers  •  Select one, then RIGHT CLICK with your staff to cast"),
+                Component.literal(spells.length + " abilities  •  Select one, then RIGHT CLICK to cast"),
                 this.width / 2, top + 300, 0xFF9E91B8);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
-            for (int i = 0; i < ArcaneFocusItem.spellCount(); i++) {
+            for (int i = 0; i < spells.length; i++) {
                 int x = tileX(i);
                 int y = tileY(i);
                 if (mouseX >= x && mouseX < x + TILE_WIDTH
                         && mouseY >= y && mouseY < y + TILE_HEIGHT) {
-                    chooseSpell(i);
+                    chooseSpell(spells[i]);
                     return true;
                 }
             }
