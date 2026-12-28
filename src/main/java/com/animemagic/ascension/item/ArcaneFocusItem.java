@@ -173,7 +173,11 @@ public class ArcaneFocusItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, false);
     }
 
-    /** Sends a distinct elemental casting flourish for each staff. Server particles are visible to nearby players too. */
+    /**
+     * God-Wand-inspired release flourish: layered orbital rings, a rising helix,
+     * a bright core flash and elemental motes. Uses original Anime Magic particles
+     * and geometry rather than importing God Wand's proprietary textures or audio.
+     */
     private void staffCastingVisual(ServerLevel level, Player player, ItemStack stack) {
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
         ParticleOptions primary;
@@ -191,15 +195,41 @@ public class ArcaneFocusItem extends Item {
         }
 
         Vec3 center = player.position().add(0, 1.0, 0);
-        for (int i = 0; i < 24; i++) {
-            double angle = (Math.PI * 2.0 * i) / 24.0;
-            double radius = 0.85 + (i % 3) * 0.12;
-            double x = center.x + Math.cos(angle) * radius;
-            double z = center.z + Math.sin(angle) * radius;
-            double y = center.y + (i % 4) * 0.28;
-            level.sendParticles(primary, x, y, z, 2, 0.08, 0.12, 0.08, 0.015);
+        // Three concentric, offset rings create the rotating reactor silhouette.
+        for (int ring = 0; ring < 3; ring++) {
+            double radius = 0.48 + ring * 0.28;
+            double height = 0.22 + ring * 0.24;
+            int count = 24 + ring * 8;
+            double phase = ring * Math.PI / 5.0;
+            for (int i = 0; i < count; i++) {
+                double angle = (Math.PI * 2.0 * i) / count + phase;
+                double x = center.x + Math.cos(angle) * radius;
+                double z = center.z + Math.sin(angle) * radius;
+                double y = center.y + Math.sin(angle * 2.0 + phase) * height;
+                level.sendParticles(primary, x, y, z, 1, 0.015, 0.025, 0.015, 0.005);
+            }
         }
-        level.sendParticles(secondary, center.x, center.y, center.z, 18, 0.55, 0.65, 0.55, 0.08);
+
+        // Twin counter-rotating helices rise through the core, like God Wand's
+        // orbiting crystal assembly, but are rendered with this mod's own VFX.
+        for (int i = 0; i < 18; i++) {
+            double progress = i / 17.0;
+            double angle = progress * Math.PI * 4.0;
+            double radius = 0.16 + progress * 0.34;
+            double y = center.y - 0.55 + progress * 1.45;
+            for (int strand = 0; strand < 2; strand++) {
+                double a = angle + strand * Math.PI;
+                level.sendParticles(secondary,
+                        center.x + Math.cos(a) * radius, y,
+                        center.z + Math.sin(a) * radius,
+                        1, 0.01, 0.015, 0.01, 0.01);
+            }
+        }
+
+        // A compact bright core and outward release motes finish the cast.
+        level.sendParticles(ParticleTypes.FLASH, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+        level.sendParticles(primary, center.x, center.y, center.z, 28, 0.38, 0.48, 0.38, 0.09);
+        level.sendParticles(secondary, center.x, center.y, center.z, 20, 0.26, 0.35, 0.26, 0.055);
     }
 
     private long cooldown(int spell) {
