@@ -136,6 +136,130 @@ public final class LegendaryWeaponItem extends Item {
         return direction.dot(horizontalLook.normalize()) >= 0.25;
     }
 
+    /** Weapon-specific signature flourishes layered over the shared hit-shape visuals. */
+    private void spawnWeaponSignature(ServerLevel level, Vec3 center, Vec3 forward, Vec3 side,
+                                      double radius, boolean ultimate) {
+        int count = ultimate ? 48 : 28;
+        switch (weapon) {
+            case INFERNO_BLADE -> {
+                for (int i = 0; i <= count; i++) {
+                    double t = i / (double) count;
+                    double angle = Math.PI * t;
+                    Vec3 p = center.add(side.scale(Math.cos(angle) * radius * 0.72))
+                            .add(forward.scale(Math.sin(angle) * radius * 0.18))
+                            .add(0, Math.sin(angle) * 0.7, 0);
+                    level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 4, 0.08, 0.1, 0.08, 0.015);
+                    if (i % 3 == 0) level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                            p.x, p.y + 0.12, p.z, 2, 0.04, 0.08, 0.04, 0.01);
+                }
+            }
+            case VOID_REAPER -> {
+                for (int i = 0; i < count; i++) {
+                    double t = i / (double) count;
+                    double angle = t * Math.PI * 2.0;
+                    double r = 0.45 + t * radius * 0.48;
+                    Vec3 p = center.add(side.scale(Math.cos(angle) * r))
+                            .add(forward.scale(Math.sin(angle) * r * 0.55))
+                            .add(0, t * (ultimate ? 2.8 : 1.5), 0);
+                    level.sendParticles(ParticleTypes.PORTAL, p.x, p.y, p.z, 3, 0.06, 0.08, 0.06, 0.02);
+                    if (i % 4 == 0) level.sendParticles(ParticleTypes.DRAGON_BREATH,
+                            p.x, p.y, p.z, 2, 0.08, 0.08, 0.08, 0.005);
+                }
+            }
+            case HEAVENS_WRATH -> {
+                for (int ring = 0; ring < 3; ring++) {
+                    double r = radius * (0.34 + ring * 0.2);
+                    for (int i = 0; i < count; i++) {
+                        double a = Math.PI * 2.0 * i / count + ring * 0.22;
+                        double x = center.x + Math.cos(a) * r;
+                        double z = center.z + Math.sin(a) * r;
+                        level.sendParticles(ParticleTypes.END_ROD, x, center.y + ring * 0.28, z,
+                                2, 0.025, 0.04, 0.025, 0.006);
+                    }
+                }
+            }
+            case THUNDER_SOVEREIGN -> {
+                for (int branch = -1; branch <= 1; branch++) {
+                    Vec3 previous = center.add(side.scale(branch * 0.55));
+                    for (int i = 1; i <= 16; i++) {
+                        double t = i / 16.0;
+                        Vec3 p = center.add(forward.scale(t * radius * 0.95))
+                                .add(side.scale(branch * (0.55 + Math.sin(i * 2.7) * 0.28)))
+                                .add(0, Math.cos(i * 3.1) * 0.24, 0);
+                        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z,
+                                4, 0.045, 0.06, 0.045, 0.035);
+                        if (i % 2 == 0) level.sendParticles(ParticleTypes.CRIT,
+                                (previous.x + p.x) * 0.5, (previous.y + p.y) * 0.5,
+                                (previous.z + p.z) * 0.5, 2, 0.03, 0.03, 0.03, 0.02);
+                        previous = p;
+                    }
+                }
+            }
+            case ECLIPSE_DUAL_BLADES -> {
+                for (int i = 0; i <= count; i++) {
+                    double t = i / (double) count;
+                    double d = (t - 0.5) * radius * 1.35;
+                    for (int sign : new int[]{-1, 1}) {
+                        Vec3 p = center.add(side.scale(d))
+                                .add(forward.scale(sign * d * 0.62))
+                                .add(0, 0.25 + Math.sin(t * Math.PI) * 0.45, 0);
+                        level.sendParticles(ParticleTypes.PORTAL, p.x, p.y, p.z, 3, 0.045, 0.06, 0.045, 0.015);
+                        if (i % 4 == 0) level.sendParticles(ParticleTypes.SQUID_INK,
+                                p.x, p.y, p.z, 1, 0.03, 0.03, 0.03, 0.01);
+                    }
+                }
+            }
+            case WORLDBREAKER_GREATSWORD -> {
+                for (int ring = 1; ring <= 3; ring++) {
+                    double r = radius * 0.28 * ring;
+                    for (int i = 0; i < count; i++) {
+                        double a = Math.PI * 2.0 * i / count;
+                        double x = center.x + Math.cos(a) * r;
+                        double z = center.z + Math.sin(a) * r;
+                        level.sendParticles(ParticleTypes.CLOUD, x, center.y - 0.55 + ring * 0.08, z,
+                                2, 0.08, 0.035, 0.08, 0.025);
+                        if (i % 3 == 0) level.sendParticles(ParticleTypes.CRIT,
+                                x, center.y - 0.35, z, 2, 0.06, 0.08, 0.06, 0.025);
+                    }
+                }
+            }
+            case CHRONOS_DAGGERS -> {
+                for (int ring = 0; ring < 4; ring++) {
+                    double r = radius * (0.2 + ring * 0.17);
+                    for (int i = 0; i < count; i++) {
+                        double a = Math.PI * 2.0 * i / count + ring * 0.38;
+                        double x = center.x + Math.cos(a) * r;
+                        double z = center.z + Math.sin(a) * r;
+                        double y = center.y + Math.sin(a * 2 + ring) * 0.28 + ring * 0.16;
+                        level.sendParticles(ParticleTypes.END_ROD, x, y, z, 1, 0.02, 0.03, 0.02, 0.004);
+                        if (i % 6 == 0) level.sendParticles(ParticleTypes.WITCH,
+                                x, y, z, 1, 0.02, 0.02, 0.02, 0.005);
+                    }
+                }
+            }
+            case PHOENIX_BOW -> {
+                for (int i = 0; i <= count; i++) {
+                    double t = i / (double) count;
+                    double x = (t - 0.5) * radius * 1.4;
+                    double wing = Math.sin(t * Math.PI);
+                    for (int sign : new int[]{-1, 1}) {
+                        Vec3 p = center.add(side.scale(x))
+                                .add(forward.scale(wing * radius * 0.28))
+                                .add(0, wing * (ultimate ? 2.6 : 1.45) * sign, 0);
+                        level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z,
+                                3, 0.06, 0.07, 0.06, 0.012);
+                        if (i % 3 == 0) level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME,
+                                p.x, p.y, p.z, 2, 0.04, 0.06, 0.04, 0.01);
+                    }
+                }
+            }
+        }
+        if (ultimate) {
+            level.sendParticles(ParticleTypes.FLASH, center.x, center.y + 0.6, center.z,
+                    1, 0, 0, 0, 0);
+        }
+    }
+
     /**
      * Draws a visible shape that matches the weapon's hit pattern:
      * a forward arc, a piercing trail, or a circular burst.
@@ -146,6 +270,7 @@ public final class LegendaryWeaponItem extends Item {
         if (forward.lengthSqr() < 1.0E-6) forward = new Vec3(0, 0, 1);
         forward = forward.normalize();
         Vec3 side = new Vec3(-forward.z, 0, forward.x);
+        spawnWeaponSignature(level, center, forward, side, radius, ultimate);
 
         if (ultimate || technique == 2) {
             int points = ultimate ? 72 : 44;
