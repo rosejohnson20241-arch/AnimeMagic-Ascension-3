@@ -14,6 +14,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.AABB;
@@ -112,6 +113,20 @@ public class ArcaneFocusItem extends Item {
         "Eclipse Wave", "Prismatic Storm", "Spirit Bloom", "Dragon Nova",
         "Heaven's Judgement", "Ascension"
     };
+
+    @Override
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context,
+                                List<Component> tooltip, TooltipFlag flag) {
+        tooltip.add(Component.literal("§d§l" + staffDisplayName(stack)));
+        tooltip.add(Component.literal("§7Five elemental spells • Three techniques each"));
+        tooltip.add(Component.literal("§bYour spells:"));
+        for (int spell : spellIndices(stack)) {
+            tooltip.add(Component.literal("§f • " + spellName(spell)));
+        }
+        tooltip.add(Component.literal("§eRight-click: Cast selected spell"));
+        tooltip.add(Component.literal("§eV: Open ability menu"));
+        tooltip.add(Component.literal("§eSprint + right-click: Cycle technique"));
+    }
 
     public ArcaneFocusItem(Properties properties) {
         super(properties);
