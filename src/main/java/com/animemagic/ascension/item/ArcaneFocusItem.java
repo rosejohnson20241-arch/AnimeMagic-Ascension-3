@@ -1,6 +1,7 @@
 package com.animemagic.ascension.item;
 
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -19,6 +20,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Arrays;
 
 public class ArcaneFocusItem extends Item {
     public static final String SPELL_TAG = "AnimeMagicSpell";
@@ -65,6 +68,38 @@ public class ArcaneFocusItem extends Item {
     public static String techniqueName(int spell, int technique) {
         return TECHNIQUES[Math.floorMod(spell, SPELLS.length)][Math.floorMod(technique, 3)];
     }
+    private static final Map<String, int[]> STAFF_SPELLS = Map.of(
+        "astral_staff", new int[]{0, 8, 13, 16, 20},
+        "void_staff", new int[]{1, 11, 14, 23, 24},
+        "inferno_staff", new int[]{4, 7, 10, 20, 27},
+        "celestial_staff", new int[]{3, 12, 15, 22, 28},
+        "thunder_staff", new int[]{6, 17, 16, 28, 29},
+        "frost_staff", new int[]{5, 19, 9, 14, 23},
+        "nature_staff", new int[]{26, 15, 18, 22, 9},
+        "blood_staff", new int[]{2, 18, 14, 24, 29}
+    );
+
+    public static int[] spellIndices(ItemStack stack) {
+        String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        return STAFF_SPELLS.getOrDefault(id, java.util.stream.IntStream.range(0, SPELLS.length).toArray());
+    }
+
+    public static String staffDisplayName(ItemStack stack) {
+        String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        if (id.equals("arcane_focus")) return "Arcane Focus";
+        String[] parts = id.replace("_staff", "").split("_");
+        StringBuilder name = new StringBuilder();
+        for (String part : parts) {
+            if (!name.isEmpty()) name.append(' ');
+            name.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
+        }
+        return name + " Staff";
+    }
+
+    public static boolean canUseSpell(ItemStack stack, int spell) {
+        return Arrays.stream(spellIndices(stack)).anyMatch(value -> value == spell);
+    }
+
     public static int spellCount() { return SPELLS.length; }
     public static String spellName(int spell) { return SPELLS[Math.floorMod(spell, SPELLS.length)]; }
     private static final String[] SPELLS = {
@@ -102,6 +137,10 @@ public class ArcaneFocusItem extends Item {
         }
 
         int selected = Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
+        if (!canUseSpell(stack, selected)) {
+            selected = spellIndices(stack)[0];
+            player.getPersistentData().putInt(SPELL_TAG, selected);
+        }
         long now = level.getGameTime();
         long readyAt = player.getPersistentData().getLong(COOLDOWN_TAG + selected);
         if (now < readyAt) {
