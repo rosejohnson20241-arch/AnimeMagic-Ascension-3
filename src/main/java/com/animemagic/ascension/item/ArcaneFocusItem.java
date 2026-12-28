@@ -148,9 +148,40 @@ public class ArcaneFocusItem extends Item {
         } else {
             int technique = Math.floorMod(player.getPersistentData().getInt(TECHNIQUE_TAG), 3);
             cast((ServerLevel) level, player, selected, technique);
+            player.swing(hand, true);
+            staffCastingVisual((ServerLevel) level, player, stack);
             player.getPersistentData().putLong(COOLDOWN_TAG + selected, now + cooldown(selected));
         }
         return InteractionResultHolder.sidedSuccess(stack, false);
+    }
+
+    /** Sends a distinct elemental casting flourish for each staff. Server particles are visible to nearby players too. */
+    private void staffCastingVisual(ServerLevel level, Player player, ItemStack stack) {
+        String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        ParticleOptions primary;
+        ParticleOptions secondary;
+        switch (id) {
+            case "astral_staff" -> { primary = ParticleTypes.END_ROD; secondary = ParticleTypes.WITCH; }
+            case "void_staff" -> { primary = ParticleTypes.PORTAL; secondary = ParticleTypes.REVERSE_PORTAL; }
+            case "inferno_staff" -> { primary = ParticleTypes.FLAME; secondary = ParticleTypes.SOUL_FIRE_FLAME; }
+            case "celestial_staff" -> { primary = ParticleTypes.END_ROD; secondary = ParticleTypes.ENCHANT; }
+            case "thunder_staff" -> { primary = ParticleTypes.ELECTRIC_SPARK; secondary = ParticleTypes.CRIT; }
+            case "frost_staff" -> { primary = ParticleTypes.SNOWFLAKE; secondary = ParticleTypes.CLOUD; }
+            case "nature_staff" -> { primary = ParticleTypes.HAPPY_VILLAGER; secondary = ParticleTypes.COMPOSTER; }
+            case "blood_staff" -> { primary = ParticleTypes.DAMAGE_INDICATOR; secondary = ParticleTypes.SOUL; }
+            default -> { primary = ParticleTypes.ENCHANT; secondary = ParticleTypes.END_ROD; }
+        }
+
+        Vec3 center = player.position().add(0, 1.0, 0);
+        for (int i = 0; i < 24; i++) {
+            double angle = (Math.PI * 2.0 * i) / 24.0;
+            double radius = 0.85 + (i % 3) * 0.12;
+            double x = center.x + Math.cos(angle) * radius;
+            double z = center.z + Math.sin(angle) * radius;
+            double y = center.y + (i % 4) * 0.28;
+            level.sendParticles(primary, x, y, z, 2, 0.08, 0.12, 0.08, 0.015);
+        }
+        level.sendParticles(secondary, center.x, center.y, center.z, 18, 0.55, 0.65, 0.55, 0.08);
     }
 
     private long cooldown(int spell) {
