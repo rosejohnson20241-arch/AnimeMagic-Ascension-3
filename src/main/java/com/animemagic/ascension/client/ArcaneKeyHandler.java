@@ -2,6 +2,7 @@ package com.animemagic.ascension.client;
 
 import com.animemagic.ascension.AnimeMagicAscension;
 import net.minecraft.client.KeyMapping;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -11,7 +12,7 @@ import org.lwjgl.glfw.GLFW;
 
 public final class ArcaneKeyHandler {
     private static final KeyMapping OPEN_ABILITY_MENU = new KeyMapping(
-            "key.animemagic.open_ability_menu", GLFW.GLFW_KEY_V, "key.categories.animemagic");
+            "key.animemagic.open_ability_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "key.categories.animemagic");
 
     private ArcaneKeyHandler() {}
 
