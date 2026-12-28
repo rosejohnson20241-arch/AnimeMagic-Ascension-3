@@ -122,6 +122,9 @@ public class ArcaneFocusItem extends Item {
         tooltip.add(Component.literal("§bYour spells:"));
         for (int spell : spellIndices(stack)) {
             tooltip.add(Component.literal("§f • " + spellName(spell)));
+            tooltip.add(Component.literal("§8   I: " + techniqueName(spell, 0)
+                    + "  §7II: " + techniqueName(spell, 1)
+                    + "  §dIII: " + techniqueName(spell, 2)));
         }
         tooltip.add(Component.literal("§eRight-click: Cast selected spell"));
         tooltip.add(Component.literal("§eV: Open ability menu"));
