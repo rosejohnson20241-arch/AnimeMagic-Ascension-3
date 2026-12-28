@@ -1,5 +1,13 @@
 {
   "item.animemagic.arcane_focus": "Ascendant Arcane Staff",
+  "item.animemagic.inferno_blade": "Inferno Blade",
+  "item.animemagic.void_reaper": "Void Reaper",
+  "item.animemagic.heavens_wrath": "Heaven's Wrath",
+  "item.animemagic.thunder_sovereign": "Thunder Sovereign",
+  "item.animemagic.eclipse_dual_blades": "Eclipse Dual Blades",
+  "item.animemagic.worldbreaker_greatsword": "Worldbreaker Greatsword",
+  "item.animemagic.chronos_daggers": "Chronos Daggers",
+  "item.animemagic.phoenix_bow": "Phoenix Bow",
   "key.categories.animemagic": "Anime Magic",
   "key.animemagic.open_ability_menu": "Open Ability Menu"
 }
