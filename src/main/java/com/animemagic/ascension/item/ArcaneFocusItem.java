@@ -491,23 +491,46 @@ public class ArcaneFocusItem extends Item {
 
     private void natureBloom(ServerLevel level, Player player) {
         Vec3 center = player.position();
-        for (int root = 0; root < 20; root++) {
-            double angle = Math.PI * 2.0 * root / 20.0;
-            double radius = 3.0 + 0.35 * Math.sin(root * 2.1);
-            double x = center.x + Math.cos(angle) * radius;
-            double z = center.z + Math.sin(angle) * radius;
-            for (int segment = 0; segment < 7; segment++) {
-                double y = center.y + segment * 0.32;
+        player.level().playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL,
+                SoundSource.PLAYERS, 1.15F, 0.72F);
+        // Three expanding ground sigils establish the spell's casting circle.
+        for (int ring = 0; ring < 3; ring++) {
+            double radius = 1.35 + ring * 1.05;
+            int points = 48;
+            for (int point = 0; point < points; point++) {
+                double angle = Math.PI * 2.0 * point / points;
+                double x = center.x + Math.cos(angle) * radius;
+                double z = center.z + Math.sin(angle) * radius;
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, center.y + 0.12, z,
+                        1, 0.025, 0.025, 0.025, 0.005);
+                if (point % 3 == 0) {
+                    level.sendParticles(ParticleTypes.COMPOSTER, x, center.y + 0.18, z,
+                            2, 0.04, 0.04, 0.04, 0.01);
+                }
+            }
+        }
+        // Twisting root columns climb from the circle like animated vines.
+        for (int root = 0; root < 16; root++) {
+            double baseAngle = Math.PI * 2.0 * root / 16.0;
+            double radius = 2.7 + 0.25 * Math.sin(root * 1.7);
+            for (int segment = 0; segment < 22; segment++) {
+                double progress = segment / 21.0;
+                double angle = baseAngle + progress * Math.PI * 1.8;
+                double x = center.x + Math.cos(angle) * radius;
+                double z = center.z + Math.sin(angle) * radius;
+                double y = center.y + progress * 3.0;
                 level.sendParticles(ParticleTypes.COMPOSTER, x, y, z, 3,
-                        0.12, 0.12, 0.12, 0.015);
-                if (segment % 2 == 0) {
-                    level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y, z, 1,
-                            0.08, 0.08, 0.08, 0.01);
+                        0.07, 0.08, 0.07, 0.012);
+                if (segment % 3 == 0) {
+                    level.sendParticles(ParticleTypes.HAPPY_VILLAGER, x, y, z, 2,
+                            0.1, 0.1, 0.1, 0.018);
                 }
             }
         }
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
-                center.x, center.y + 1.0, center.z, 45, 2.0, 1.2, 2.0, 0.06);
+                center.x, center.y + 1.1, center.z, 80, 2.1, 1.3, 2.1, 0.08);
+        level.sendParticles(ParticleTypes.FLASH, center.x, center.y + 1.0, center.z,
+                1, 0, 0, 0, 0);
         player.heal(3.0F);
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 160, 1));
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 160, 1));
@@ -528,6 +551,26 @@ public class ArcaneFocusItem extends Item {
 
     private void bloodSiphon(ServerLevel level, Player player) {
         Vec3 center = player.position().add(0, player.getBbHeight() * 0.55, 0);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.WITHER_SPAWN,
+                SoundSource.PLAYERS, 0.7F, 1.25F);
+        // A layered crimson-looking vortex gathers around the caster.
+        for (int ring = 0; ring < 4; ring++) {
+            double radius = 0.65 + ring * 0.48;
+            for (int point = 0; point < 40; point++) {
+                double angle = Math.PI * 2.0 * point / 40.0 + ring * 0.35;
+                double x = center.x + Math.cos(angle) * radius;
+                double z = center.z + Math.sin(angle) * radius;
+                double y = center.y + Math.sin(angle * 2.0 + ring) * 0.28;
+                level.sendParticles(ParticleTypes.SOUL, x, y, z, 2,
+                        0.025, 0.04, 0.025, 0.01);
+                if (point % 4 == 0) {
+                    level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, x, y, z, 1,
+                            0.02, 0.02, 0.02, 0.005);
+                }
+            }
+        }
+        level.sendParticles(ParticleTypes.FLASH, center.x, center.y, center.z,
+                1, 0, 0, 0, 0);
         AABB area = player.getBoundingBox().inflate(8.0, 4.0, 8.0);
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area,
                 entity -> entity != player && entity.isAlive() && !entity.isAlliedTo(player)
@@ -536,13 +579,22 @@ public class ArcaneFocusItem extends Item {
         for (LivingEntity target : targets) {
             Vec3 end = target.position().add(0, target.getBbHeight() * 0.5, 0);
             Vec3 delta = center.subtract(end);
-            for (int step = 0; step <= 10; step++) {
-                Vec3 point = end.add(delta.scale(step / 10.0));
+            // Multiple interwoven strands make each life-drain link read as a spell beam.
+            for (int step = 0; step <= 24; step++) {
+                double progress = step / 24.0;
+                Vec3 point = end.add(delta.scale(progress));
                 level.sendParticles(ParticleTypes.SOUL, point.x, point.y, point.z,
-                        2, 0.06, 0.06, 0.06, 0.015);
-                if (step % 3 == 0) {
+                        3, 0.07, 0.07, 0.07, 0.02);
+                if (step % 2 == 0) {
+                    Vec3 swirl = new Vec3(Math.cos(progress * Math.PI * 8.0) * 0.18,
+                            Math.sin(progress * Math.PI * 8.0) * 0.18,
+                            Math.sin(progress * Math.PI * 8.0) * 0.18);
                     level.sendParticles(ParticleTypes.DAMAGE_INDICATOR,
-                            point.x, point.y, point.z, 1, 0.04, 0.04, 0.04, 0.01);
+                            point.x + swirl.x, point.y + swirl.y, point.z + swirl.z,
+                            2, 0.035, 0.035, 0.035, 0.012);
+                    level.sendParticles(ParticleTypes.SOUL,
+                            point.x - swirl.x, point.y - swirl.y, point.z - swirl.z,
+                            2, 0.035, 0.035, 0.035, 0.012);
                 }
             }
             if (target.hurt(level.damageSources().magic(), 5.0F)) {
