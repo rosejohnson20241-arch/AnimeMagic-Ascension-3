@@ -147,7 +147,7 @@ public class ArcaneFocusItem extends Item {
             player.displayClientMessage(Component.literal("§c" + SPELLS[selected] + " is recharging: " + ((readyAt - now + 19) / 20) + "s"), true);
         } else {
             int technique = Math.floorMod(player.getPersistentData().getInt(TECHNIQUE_TAG), 3);
-            cast((ServerLevel) level, player, selected, technique);
+            cast((ServerLevel) level, player, selected, technique, stack);
             player.swing(hand, true);
             staffCastingVisual((ServerLevel) level, player, stack);
             player.getPersistentData().putLong(COOLDOWN_TAG + selected, now + cooldown(selected));
@@ -193,7 +193,7 @@ public class ArcaneFocusItem extends Item {
         };
     }
 
-    private void cast(ServerLevel level, Player player, int spell, int technique) {
+    private void cast(ServerLevel level, Player player, int spell, int technique, ItemStack staff) {
         Vec3 look = player.getLookAngle().normalize();
         Vec3 origin = player.position().add(0, player.getBbHeight() * 0.65, 0);
         switch (spell) {
@@ -254,8 +254,80 @@ public class ArcaneFocusItem extends Item {
             pulse(level, player, ParticleTypes.FLASH, 7.0, 8.0F, 1.5, false);
             pulse(level, player, ParticleTypes.END_ROD, 6.0, 5.0F, 1.1, true);
             damageRadius(level, player, 7.0, 12.0F, 1.4);
+            applyStaffUltimate(level, player, staff);
         }
         level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.85F, 0.8F + spell * 0.015F + technique * 0.12F);
+    }
+
+    /** Adds a staff-specific ultimate effect so the third technique feels different for each legendary staff. */
+    private void applyStaffUltimate(ServerLevel level, Player player, ItemStack staff) {
+        String id = BuiltInRegistries.ITEM.getKey(staff.getItem()).getPath();
+        AABB area = player.getBoundingBox().inflate(7.0);
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area,
+            entity -> entity != player && entity.isAlive());
+        switch (id) {
+            case "astral_staff" -> {
+                for (LivingEntity target : targets) {
+                    target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 160, 0));
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
+                }
+                level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.2, player.getZ(), 180, 3.5, 2.0, 3.5, 0.12);
+            }
+            case "void_staff" -> {
+                for (LivingEntity target : targets) {
+                    target.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100, 0));
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 140, 2));
+                }
+                level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0, player.getZ(), 150, 3.0, 1.8, 3.0, 0.25);
+            }
+            case "inferno_staff" -> {
+                for (LivingEntity target : targets) target.setSecondsOnFire(8);
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1.0, player.getZ(), 170, 3.0, 1.5, 3.0, 0.08);
+            }
+            case "celestial_staff" -> {
+                player.heal(8.0F);
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 240, 2));
+                for (LivingEntity target : targets) {
+                    if (target instanceof Player ally && ally.getTeam() != null && player.isAlliedTo(ally)) {
+                        ally.heal(6.0F);
+                        ally.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 160, 1));
+                    }
+                }
+                level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0, player.getZ(), 160, 3.0, 2.0, 3.0, 0.1);
+            }
+            case "thunder_staff" -> {
+                for (LivingEntity target : targets) {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
+                    target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 120, 0));
+                }
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1.0, player.getZ(), 180, 3.5, 2.0, 3.5, 0.16);
+            }
+            case "frost_staff" -> {
+                for (LivingEntity target : targets) {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 3));
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160, 1));
+                }
+                level.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 1.0, player.getZ(), 180, 3.0, 1.8, 3.0, 0.05);
+            }
+            case "nature_staff" -> {
+                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 240, 2));
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 240, 1));
+                for (LivingEntity target : targets) {
+                    target.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1));
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 1));
+                }
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.0, player.getZ(), 140, 3.0, 1.8, 3.0, 0.08);
+            }
+            case "blood_staff" -> {
+                player.heal(12.0F);
+                for (LivingEntity target : targets) {
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160, 2));
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
+                }
+                level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, player.getX(), player.getY() + 1.0, player.getZ(), 130, 2.8, 1.5, 2.8, 0.08);
+            }
+            default -> { }
+        }
     }
 
     private void astralBurst(ServerLevel level, Player player, Vec3 origin) {
