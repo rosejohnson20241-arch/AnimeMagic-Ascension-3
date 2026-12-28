@@ -82,7 +82,7 @@ public class AbilityMenuScreen extends Screen {
 
         graphics.drawCenteredString(this.font, Component.literal("✦  " + staffName.toUpperCase() + " ABILITIES  ✦"),
                 this.width / 2, top + 9, 0xFFFFE7A8);
-        graphics.drawCenteredString(this.font, Component.literal("Choose your power  •  ESC to close"),
+        graphics.drawCenteredString(this.font, Component.literal("Choose a spell  •  ESC to close"),
                 this.width / 2, top + 23, 0xFFBFA8E8);
 
         // A small staff-and-crystal preview that changes colour with the selected ability.
@@ -92,10 +92,14 @@ public class AbilityMenuScreen extends Screen {
         graphics.fill(staffX + 7, top + 5, staffX + 13, top + 19, 0x99FFFFFF);
         graphics.fill(staffX + 6, top + 38, staffX + 14, top + 41, 0xFFFFD98A);
 
-        graphics.fill(left + 12, top + 45, left + 508, top + 46, 0x887F69A8);
         graphics.drawString(this.font,
                 Component.literal("SELECTED: " + ArcaneFocusItem.spellName(selected)),
                 left + 14, top + 33, selectedColor, false);
+        int technique = ArcaneFocusItem.getClientSelectedTechnique();
+        graphics.drawString(this.font,
+                Component.literal("TECHNIQUE " + (technique + 1) + "/3: " + ArcaneFocusItem.techniqueName(selected, technique)),
+                left + 14, top + 45, 0xFFFFD98A, false);
+        graphics.fill(left + 12, top + 54, left + 508, top + 55, 0x887F69A8);
 
         for (int i = 0; i < spells.length; i++) {
             int x = tileX(i);
@@ -122,7 +126,7 @@ public class AbilityMenuScreen extends Screen {
         }
 
         graphics.drawCenteredString(this.font,
-                Component.literal(spells.length + " abilities  •  Select one, then RIGHT CLICK to cast"),
+                Component.literal("RIGHT CLICK: CAST  •  SPRINT + RIGHT CLICK: CYCLE TECHNIQUE"),
                 this.width / 2, top + 300, 0xFF9E91B8);
     }
 
