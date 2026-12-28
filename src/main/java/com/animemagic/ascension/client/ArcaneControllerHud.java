@@ -40,15 +40,17 @@ public final class ArcaneControllerHud {
                     int left = 10;
                     int top = 28;
                     int panelWidth = 250;
-                    int panelHeight = 80;
+                    int panelHeight = 94;
                     graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xCC100D20);
                     graphics.fill(left, top, left + panelWidth, top + 2, 0xFFB56CFF);
-                    graphics.drawString(minecraft.font, Component.literal("✦ ASCENDANT ARCANA"), left + 8, top + 7, 0xFFE7C8FF, false);
-                    graphics.drawString(minecraft.font, Component.literal("Selected: " + SPELLS[selected]), left + 8, top + 21, 0xFFFFE7A8, false);
-                    graphics.drawString(minecraft.font, Component.literal("Technique: " + ArcaneFocusItem.techniqueName(selected, ArcaneFocusItem.getClientSelectedTechnique())), left + 8, top + 34, 0xFFFFD98A, false);
-                    graphics.fill(left + 8, top + 47, left + panelWidth - 8, top + 48, 0x887F69A8);
-                    graphics.drawString(minecraft.font, Component.literal("V  •  OPEN ABILITY MENU"), left + 8, top + 53, 0xFFBFA8E8, false);
-                    graphics.drawString(minecraft.font, Component.literal("RMB: CAST  •  SPRINT + RMB: CYCLE"), left + 8, top + 65, 0xFFBFA8E8, false);
+                    ItemStack heldStaff = main.getItem() instanceof ArcaneFocusItem ? main : off;
+                    String staffName = ArcaneFocusItem.staffDisplayName(heldStaff);
+                    graphics.drawString(minecraft.font, Component.literal("✦ " + staffName.toUpperCase()), left + 8, top + 7, 0xFFE7C8FF, false);
+                    graphics.drawString(minecraft.font, Component.literal("Selected: " + SPELLS[selected]), left + 8, top + 22, 0xFFFFE7A8, false);
+                    graphics.drawString(minecraft.font, Component.literal("Technique: " + ArcaneFocusItem.techniqueName(selected, ArcaneFocusItem.getClientSelectedTechnique())), left + 8, top + 36, 0xFFFFD98A, false);
+                    graphics.fill(left + 8, top + 49, left + panelWidth - 8, top + 50, 0x887F69A8);
+                    graphics.drawString(minecraft.font, Component.literal("V  •  OPEN ABILITY MENU"), left + 8, top + 56, 0xFFBFA8E8, false);
+                    graphics.drawString(minecraft.font, Component.literal("RMB: CAST  •  SPRINT + RMB: CYCLE"), left + 8, top + 70, 0xFFBFA8E8, false);
 
                 });
     }
