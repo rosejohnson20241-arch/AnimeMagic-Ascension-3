@@ -25,6 +25,7 @@ public class AbilityMenuScreen extends Screen {
 
     private final int[] spells;
     private final String staffName;
+    private int focusedPosition;
 
     public AbilityMenuScreen() {
         super(Component.literal("Ascendant Ability Menu"));
@@ -34,6 +35,10 @@ public class AbilityMenuScreen extends Screen {
                 : minecraft.player != null ? minecraft.player.getOffhandItem() : ItemStack.EMPTY;
         this.spells = ArcaneFocusItem.spellIndices(held);
         this.staffName = ArcaneFocusItem.staffDisplayName(held);
+        int selected = ArcaneFocusItem.getClientSelectedSpell();
+        for (int i = 0; i < this.spells.length; i++) {
+            if (this.spells[i] == selected) this.focusedPosition = i;
+        }
     }
 
     private int panelLeft() {
@@ -108,14 +113,16 @@ public class AbilityMenuScreen extends Screen {
                     && mouseY >= y && mouseY < y + TILE_HEIGHT;
             int spell = spells[i];
             boolean active = spell == selected;
+            boolean focused = i == focusedPosition;
             int accent = spellColor(spell);
 
             graphics.fill(x, y, x + TILE_WIDTH, y + TILE_HEIGHT,
-                    active ? 0xFF493365 : hovered ? 0xFF302747 : 0xFF1E1930);
+                    active ? 0xFF493365 : (hovered || focused) ? 0xFF302747 : 0xFF1E1930);
             graphics.fill(x, y, x + 3, y + TILE_HEIGHT, accent);
-            if (active) {
-                graphics.fill(x + 3, y, x + TILE_WIDTH, y + 1, accent);
-                graphics.fill(x + 3, y + TILE_HEIGHT - 1, x + TILE_WIDTH, y + TILE_HEIGHT, accent);
+            if (active || focused) {
+                int outline = active ? accent : 0xFFBFA8E8;
+                graphics.fill(x + 3, y, x + TILE_WIDTH, y + 1, outline);
+                graphics.fill(x + 3, y + TILE_HEIGHT - 1, x + TILE_WIDTH, y + TILE_HEIGHT, outline);
             }
             String label = (i + 1) + ". " + ArcaneFocusItem.spellName(spell);
             graphics.drawString(this.font, Component.literal(label), x + 9, y + 6,
@@ -126,8 +133,25 @@ public class AbilityMenuScreen extends Screen {
         }
 
         graphics.drawCenteredString(this.font,
-                Component.literal("RIGHT CLICK: CAST  •  SPRINT + RIGHT CLICK: CYCLE TECHNIQUE"),
+                Component.literal("ARROWS: SELECT  •  ENTER: EQUIP  •  ESC: CLOSE"),
                 this.width / 2, top + 300, 0xFF9E91B8);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == 263 || keyCode == 265) {
+            this.focusedPosition = Math.floorMod(this.focusedPosition - 1, this.spells.length);
+            return true;
+        }
+        if (keyCode == 262 || keyCode == 264) {
+            this.focusedPosition = Math.floorMod(this.focusedPosition + 1, this.spells.length);
+            return true;
+        }
+        if (keyCode == 257 || keyCode == 335) {
+            chooseSpell(this.spells[this.focusedPosition]);
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
