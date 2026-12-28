@@ -247,6 +247,7 @@ public class ArcaneFocusItem extends Item {
             }
             default -> astralBurst(level, player, origin);
         }
+        applyStaffAffinity(level, player, staff);
         if (technique == 1) {
             pulse(level, player, ParticleTypes.ENCHANT, 4.5, 3.5F, 0.9, false);
             damageRadius(level, player, 4.5, 5.0F, 0.8);
@@ -257,6 +258,52 @@ public class ArcaneFocusItem extends Item {
             applyStaffUltimate(level, player, staff);
         }
         level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.85F, 0.8F + spell * 0.015F + technique * 0.12F);
+    }
+
+
+    /** Applies a small elemental signature to each staff cast, not just its ultimate. */
+    private void applyStaffAffinity(ServerLevel level, Player player, ItemStack staff) {
+        String id = BuiltInRegistries.ITEM.getKey(staff.getItem()).getPath();
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class,
+            player.getBoundingBox().inflate(4.5), entity -> entity != player && entity.isAlive());
+        switch (id) {
+            case "astral_staff" -> {
+                for (LivingEntity target : targets) target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 60, 0));
+                level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0, player.getZ(), 28, 1.5, 1.0, 1.5, 0.04);
+            }
+            case "void_staff" -> {
+                for (LivingEntity target : targets) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+                level.sendParticles(ParticleTypes.REVERSE_PORTAL, player.getX(), player.getY() + 1.0, player.getZ(), 32, 1.4, 0.9, 1.4, 0.08);
+            }
+            case "inferno_staff" -> {
+                for (LivingEntity target : targets) target.setRemainingFireTicks(Math.max(target.getRemainingFireTicks(), 60));
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, player.getX(), player.getY() + 1.0, player.getZ(), 36, 1.4, 0.9, 1.4, 0.03);
+            }
+            case "celestial_staff" -> {
+                player.heal(1.0F);
+                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 40, 0));
+                level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.0, player.getZ(), 30, 1.3, 1.0, 1.3, 0.05);
+            }
+            case "thunder_staff" -> {
+                for (LivingEntity target : targets) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 0));
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1.0, player.getZ(), 42, 1.5, 1.0, 1.5, 0.12);
+            }
+            case "frost_staff" -> {
+                for (LivingEntity target : targets) target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
+                level.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 1.0, player.getZ(), 38, 1.5, 1.0, 1.5, 0.03);
+            }
+            case "nature_staff" -> {
+                for (LivingEntity target : targets) target.addEffect(new MobEffectInstance(MobEffects.POISON, 50, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 40, 0));
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1.0, player.getZ(), 26, 1.4, 0.9, 1.4, 0.04);
+            }
+            case "blood_staff" -> {
+                if (!targets.isEmpty()) player.heal(Math.min(4.0F, targets.size() * 0.5F));
+                for (LivingEntity target : targets) target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 50, 0));
+                level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, player.getX(), player.getY() + 1.0, player.getZ(), 24, 1.3, 0.9, 1.3, 0.04);
+            }
+            default -> { }
+        }
     }
 
     /** Adds a staff-specific ultimate effect so the third technique feels different for each legendary staff. */
