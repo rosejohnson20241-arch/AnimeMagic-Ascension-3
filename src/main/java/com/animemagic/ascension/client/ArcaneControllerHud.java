@@ -40,7 +40,7 @@ public final class ArcaneControllerHud {
                     int left = 10;
                     int top = 28;
                     int panelWidth = 188;
-                    int panelHeight = 132;
+                    int panelHeight = 54;
                     graphics.fill(left, top, left + panelWidth, top + panelHeight, 0xCC100D20);
                     graphics.fill(left, top, left + panelWidth, top + 2, 0xFFB56CFF);
                     graphics.drawString(minecraft.font, Component.literal("✦ ASCENDANT ARCANA"), left + 8, top + 7, 0xFFE7C8FF, false);
