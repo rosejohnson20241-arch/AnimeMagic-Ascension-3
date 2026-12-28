@@ -556,6 +556,120 @@
           "tintindex": 1
         }
       }
+    },
+    {
+      "from": [
+        4,
+        12,
+        6
+      ],
+      "to": [
+        6,
+        15,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "south": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "east": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "west": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "up": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "down": {
+          "texture": "#gem",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        12,
+        6
+      ],
+      "to": [
+        12,
+        15,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "south": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "east": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "west": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "up": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "down": {
+          "texture": "#gem",
+          "tintindex": 1
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        2,
+        6
+      ],
+      "to": [
+        10,
+        3,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "south": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "east": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "west": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "up": {
+          "texture": "#gem",
+          "tintindex": 1
+        },
+        "down": {
+          "texture": "#gem",
+          "tintindex": 1
+        }
+      }
     }
   ],
   "display": {
