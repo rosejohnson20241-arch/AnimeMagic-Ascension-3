@@ -19,6 +19,10 @@ public final class ArcaneStaffColors {
     public static void register(RegisterColorHandlersEvent.Item event) {
         event.register((stack, tintIndex) -> tintIndex == 1
                 ? SPELL_COLORS[Math.floorMod(ArcaneFocusItem.getClientSelectedSpell(), SPELL_COLORS.length)]
-                : 0xFFFFFF, AnimeMagicAscension.ARCANE_FOCUS.get());
+                : 0xFFFFFF, AnimeMagicAscension.ARCANE_FOCUS.get(),
+                AnimeMagicAscension.ASTRAL_STAFF.get(), AnimeMagicAscension.VOID_STAFF.get(),
+                AnimeMagicAscension.INFERNO_STAFF.get(), AnimeMagicAscension.CELESTIAL_STAFF.get(),
+                AnimeMagicAscension.THUNDER_STAFF.get(), AnimeMagicAscension.FROST_STAFF.get(),
+                AnimeMagicAscension.NATURE_STAFF.get(), AnimeMagicAscension.BLOOD_STAFF.get());
     }
 }
