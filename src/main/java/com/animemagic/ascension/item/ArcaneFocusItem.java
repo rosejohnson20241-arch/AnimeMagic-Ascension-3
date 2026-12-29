@@ -19,6 +19,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
+import com.animemagic.ascension.network.CastAnimationPayload;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 public class ArcaneFocusItem extends Item {
     public static final String SPELL_TAG = "AnimeMagicSpell";
@@ -124,6 +126,8 @@ public class ArcaneFocusItem extends Item {
             int technique = Math.floorMod(player.getPersistentData().getInt(TECHNIQUE_TAG), 3);
             // Broadcast the casting motion to tracking players as well as the caster.
             player.swing(hand, true);
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                    new CastAnimationPayload(player.getId(), selected, technique));
             cast((ServerLevel) level, player, selected, technique);
             player.getPersistentData().putLong(COOLDOWN_TAG + selected, now + cooldown(selected));
         }
