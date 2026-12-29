@@ -34,9 +34,10 @@ public final class ArcaneControllerHud {
                     if (minecraft.player == null || minecraft.options.hideGui) return;
                     ItemStack main = minecraft.player.getMainHandItem();
                     ItemStack off = minecraft.player.getOffhandItem();
-                    if (!main.is(AnimeMagicAscension.ARCANE_FOCUS.get()) && !off.is(AnimeMagicAscension.ARCANE_FOCUS.get())) return;
+                    if (!AnimeMagicAscension.isMagicStaff(main.getItem()) && !AnimeMagicAscension.isMagicStaff(off.getItem())) return;
 
-                    int selected = Math.floorMod(ArcaneFocusItem.getClientSelectedSpell(), SPELLS.length);
+                    ItemStack held = AnimeMagicAscension.isMagicStaff(main.getItem()) ? main : off;
+                    int selected = ArcaneFocusItem.spellFor(held);
                     int left = 10;
                     int top = 28;
                     int panelWidth = 220;
@@ -45,6 +46,7 @@ public final class ArcaneControllerHud {
                     graphics.fill(left, top, left + panelWidth, top + 2, 0xFFB56CFF);
                     graphics.drawString(minecraft.font, Component.literal("✦ ASCENDANT ARCANA"), left + 8, top + 7, 0xFFE7C8FF, false);
                     graphics.drawString(minecraft.font, Component.literal("Selected: " + SPELLS[selected]), left + 8, top + 21, 0xFFFFE7A8, false);
+                    graphics.drawString(minecraft.font, Component.literal("Technique: " + ArcaneFocusItem.techniqueName(selected, ArcaneFocusItem.getClientSelectedTechnique())), left + 8, top + 32, 0xFF9FE7FF, false);
                     graphics.fill(left + 8, top + 34, left + panelWidth - 8, top + 35, 0x887F69A8);
                     graphics.drawString(minecraft.font, Component.literal("V  •  OPEN ABILITY MENU"), left + 8, top + 41, 0xFFBFA8E8, false);
                     graphics.drawString(minecraft.font, Component.literal("RIGHT CLICK  •  CAST SELECTED"), left + 8, top + 53, 0xFFBFA8E8, false);

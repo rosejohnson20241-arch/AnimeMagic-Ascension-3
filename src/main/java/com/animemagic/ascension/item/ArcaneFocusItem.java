@@ -25,6 +25,7 @@ public class ArcaneFocusItem extends Item {
     private static final String COOLDOWN_TAG = "AnimeMagicCooldown";
     private static final String TECHNIQUE_TAG = "AnimeMagicTechnique";
     private static int clientSelectedSpell = 0;
+    private final int fixedSpell;
     private static int clientSelectedTechnique = 0;
     private static final String[][] TECHNIQUES = {
         {"Starburst", "Astral Rain", "Cosmic Detonation"},
@@ -78,8 +79,16 @@ public class ArcaneFocusItem extends Item {
         "Heaven's Judgement", "Ascension"
     };
 
-    public ArcaneFocusItem(Properties properties) {
+    public ArcaneFocusItem(Properties properties) { this(properties, -1); }
+
+    public ArcaneFocusItem(Properties properties, int fixedSpell) {
         super(properties);
+        this.fixedSpell = fixedSpell;
+    }
+
+    public int getFixedSpell() { return fixedSpell; }
+    public static int spellFor(ItemStack stack) {
+        return getClientSelectedSpell();
     }
 
     @Override
@@ -108,6 +117,8 @@ public class ArcaneFocusItem extends Item {
             player.displayClientMessage(Component.literal("§c" + SPELLS[selected] + " is recharging: " + ((readyAt - now + 19) / 20) + "s"), true);
         } else {
             int technique = Math.floorMod(player.getPersistentData().getInt(TECHNIQUE_TAG), 3);
+            // Broadcast the casting motion to tracking players as well as the caster.
+            player.swing(hand, true);
             cast((ServerLevel) level, player, selected, technique);
             player.getPersistentData().putLong(COOLDOWN_TAG + selected, now + cooldown(selected));
         }
@@ -126,66 +137,160 @@ public class ArcaneFocusItem extends Item {
     private void cast(ServerLevel level, Player player, int spell, int technique) {
         Vec3 look = player.getLookAngle().normalize();
         Vec3 origin = player.position().add(0, player.getBbHeight() * 0.65, 0);
+        ParticleOptions theme = spellParticle(spell);
+        // Each technique is a different combat shape: focused strike, multi-lane barrage,
+        // or a high-cost area finisher. The spell determines its own visual language.
+        switch (technique) {
+            case 0 -> {
+                if (spell == 1 || spell == 11) {
+                    voidStep(level, player, look);
+                    beam(level, player, player.position().add(0, player.getBbHeight() * 0.65, 0),
+                            look, theme, 9 + spell % 5, 6.0F + spell % 4);
+                } else {
+                    beam(level, player, origin, look, theme, 8 + spell % 7, 5.0F + spell % 6);
+                }
+                if (spell == 18 || spell == 26) player.heal(2.0F);
+            }
+            case 1 -> {
+                fanBarrage(level, player, origin, look, theme, 3 + spell % 3,
+                        7.0F + spell % 5, 4.0F + spell % 5);
+                if (spell == 3 || spell == 12 || spell == 22 || spell == 29)
+                    player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 100, 0));
+                if (spell == 18 || spell == 26) player.heal(4.0F);
+            }
+            case 2 -> {
+                ultimateRing(level, player, theme, 6.0 + spell % 5,
+                        10.0F + spell % 8, 1.0 + (spell % 4) * 0.35);
+                if (spell == 3 || spell == 12 || spell == 22 || spell == 29) {
+                    player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 180, 1));
+                    player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 1));
+                }
+                if (spell == 18 || spell == 26) {
+                    player.heal(8.0F);
+                    player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 160, 1));
+                }
+            }
+            default -> beam(level, player, origin, look, theme, 10, 7.0F);
+        }
+        applyElementalSignature(level, player, spell, technique);
+        level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL,
+                SoundSource.PLAYERS, 0.9F, 0.72F + spell * 0.012F + technique * 0.18F);
+        level.playSound(null, player.blockPosition(), technique == 2
+                ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.AMETHYST_BLOCK_CHIME,
+                SoundSource.PLAYERS, technique == 2 ? 0.75F : 0.55F, 0.8F + (spell % 6) * 0.12F);
+    }
+
+    private void applyElementalSignature(ServerLevel level, Player player, int spell, int technique) {
+        double radius = technique == 2 ? 7.0 : technique == 1 ? 4.5 : 3.0;
+        AABB area = player.getBoundingBox().inflate(radius);
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area,
+                entity -> entity != player && entity.isAlive());
         switch (spell) {
-            case 0 -> astralBurst(level, player, origin);
-            case 1 -> voidStep(level, player, look);
-            case 2 -> crimsonArc(level, player, origin, look);
-            case 3 -> celestialGuard(level, player, origin);
-            case 4 -> beam(level, player, origin, look, ParticleTypes.FLAME, 11, 8.0F);
-            case 5 -> pulse(level, player, ParticleTypes.SNOWFLAKE, 5.5, 5.0F, 0.8, true);
-            case 6 -> pulse(level, player, ParticleTypes.ELECTRIC_SPARK, 4.5, 7.0F, 1.4, false);
-            case 7 -> beam(level, player, origin, look, ParticleTypes.SOUL_FIRE_FLAME, 9, 10.0F);
-            case 8 -> pulse(level, player, ParticleTypes.END_ROD, 7, 8.0F, 1.8, false);
-            case 9 -> rain(level, player, ParticleTypes.SOUL, 8, 6.0F);
-            case 10 -> pulse(level, player, ParticleTypes.FLAME, 4, 9.0F, 1.1, false);
-            case 11 -> {
-                voidStep(level, player, look);
-                beam(level, player, origin, look, ParticleTypes.SWEEP_ATTACK, 5, 5.0F);
+            case 5, 19 -> {
+                for (LivingEntity target : targets) {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                            technique == 2 ? 180 : 90, technique == 2 ? 2 : 1));
+                    if (technique == 2) target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
+                }
+                level.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 1,
+                        player.getZ(), 110, radius * 0.45, 1.1, radius * 0.45, 0.08);
             }
-            case 12 -> celestialGuard(level, player, origin);
-            case 13 -> rain(level, player, ParticleTypes.FIREWORK, 10, 9.0F);
-            case 14 -> pulse(level, player, ParticleTypes.PORTAL, 6, 4.0F, 0.4, true);
-            case 15 -> pulse(level, player, ParticleTypes.GLOW, 5, 6.0F, 0.6, false);
-            case 16 -> beam(level, player, origin, look, ParticleTypes.CRIT, 13, 13.0F);
-            case 17 -> beam(level, player, origin, look, ParticleTypes.SWEEP_ATTACK, 12, 6.0F);
-            case 18 -> {
-                pulse(level, player, ParticleTypes.SOUL, 4, 5.0F, 0.2, true);
-                player.heal(4.0F);
+            case 6, 28 -> {
+                for (LivingEntity target : targets) {
+                    target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
+                    target.hurt(level.damageSources().magic(), technique == 2 ? 4.0F : 1.5F);
+                }
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1,
+                        player.getZ(), 95, radius * 0.5, 1.0, radius * 0.5, 0.18);
             }
-            case 19 -> beam(level, player, origin, look, ParticleTypes.SNOWFLAKE, 10, 8.0F);
-            case 20 -> rain(level, player, ParticleTypes.FLAME, 12, 12.0F);
-            case 21 -> beam(level, player, origin, look, ParticleTypes.ENCHANT, 14, 7.0F);
-            case 22 -> {
-                celestialGuard(level, player, origin);
-                player.heal(6.0F);
+            case 7, 10, 27 -> {
+                for (LivingEntity target : targets) target.setRemainingFireTicks((technique == 2 ? 8 : 4) * 20);
+                level.sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 1,
+                        player.getZ(), 100, radius * 0.4, 0.9, radius * 0.4, 0.06);
             }
-            case 23 -> pulse(level, player, ParticleTypes.PORTAL, 8, 7.0F, 2.2, true);
-            case 24 -> beam(level, player, origin, look, ParticleTypes.DRAGON_BREATH, 12, 9.0F);
-            case 25 -> rain(level, player, ParticleTypes.END_ROD, 11, 8.0F);
-            case 26 -> {
-                pulse(level, player, ParticleTypes.HAPPY_VILLAGER, 6, 0.0F, 0.0, true);
-                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 240, 1));
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 200, 1));
+            case 14, 23 -> {
+                for (LivingEntity target : targets) {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 2));
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
+                }
+                level.sendParticles(ParticleTypes.PORTAL, player.getX(), player.getY() + 1,
+                        player.getZ(), 90, radius * 0.45, 0.8, radius * 0.45, 0.12);
             }
-            case 27 -> pulse(level, player, ParticleTypes.DRAGON_BREATH, 7, 11.0F, 1.5, false);
-            case 28 -> rain(level, player, ParticleTypes.FLASH, 14, 15.0F);
-            case 29 -> {
-                pulse(level, player, ParticleTypes.END_ROD, 10, 14.0F, 2.0, false);
-                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 300, 2));
-                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 2));
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 300, 2));
+            case 17 -> {
+                for (LivingEntity target : targets) {
+                    Vec3 away = target.position().subtract(player.position()).normalize();
+                    target.knockback(technique == 2 ? 1.8 : 0.9, -away.x, -away.z);
+                }
+                level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 1,
+                        player.getZ(), 100, radius * 0.45, 0.4, radius * 0.45, 0.12);
             }
-            default -> astralBurst(level, player, origin);
+            case 18, 26 -> {
+                player.heal(technique == 2 ? 6.0F : 2.0F);
+                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, technique == 2 ? 200 : 80, 0));
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1,
+                        player.getZ(), 80, 1.0, 1.0, 1.0, 0.1);
+            }
+            default -> { }
         }
-        if (technique == 1) {
-            pulse(level, player, ParticleTypes.ENCHANT, 4.5, 3.5F, 0.9, false);
-            damageRadius(level, player, 4.5, 5.0F, 0.8);
-        } else if (technique == 2) {
-            pulse(level, player, ParticleTypes.FLASH, 7.0, 8.0F, 1.5, false);
-            pulse(level, player, ParticleTypes.END_ROD, 6.0, 5.0F, 1.1, true);
-            damageRadius(level, player, 7.0, 12.0F, 1.4);
+    }
+
+    private ParticleOptions spellParticle(int spell) {
+        return switch (spell) {
+            case 0, 13, 16, 20 -> ParticleTypes.END_ROD;
+            case 1, 11, 14, 23 -> ParticleTypes.PORTAL;
+            case 2, 10, 27 -> ParticleTypes.SOUL_FIRE_FLAME;
+            case 3, 12, 15, 22, 29 -> ParticleTypes.GLOW;
+            case 4, 7, 24 -> ParticleTypes.FLAME;
+            case 5, 19 -> ParticleTypes.SNOWFLAKE;
+            case 6, 28 -> ParticleTypes.ELECTRIC_SPARK;
+            case 8 -> ParticleTypes.WAX_ON;
+            case 9, 18 -> ParticleTypes.SOUL;
+            case 17 -> ParticleTypes.CLOUD;
+            case 21 -> ParticleTypes.ENCHANT;
+            case 25 -> ParticleTypes.FIREWORK;
+            case 26 -> ParticleTypes.HAPPY_VILLAGER;
+            default -> ParticleTypes.ENCHANT;
+        };
+    }
+
+    private void fanBarrage(ServerLevel level, Player player, Vec3 origin, Vec3 look,
+                            ParticleOptions particle, int lanes, double range, float damage) {
+        Vec3 side = new Vec3(-look.z, 0, look.x).normalize();
+        for (int lane = 0; lane < lanes; lane++) {
+            double offset = (lane - (lanes - 1) / 2.0) * 0.22;
+            Vec3 direction = look.add(side.scale(offset)).normalize();
+            for (int step = 1; step <= (int)(range * 2); step++) {
+                Vec3 point = origin.add(direction.scale(step * 0.5));
+                level.sendParticles(particle, point.x, point.y, point.z, 5, 0.12, 0.12, 0.12, 0.015);
+            }
+            AABB path = player.getBoundingBox().expandTowards(direction.scale(range)).inflate(0.8);
+            for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, path,
+                    e -> e != player && e.isAlive())) {
+                Vec3 delta = target.position().subtract(origin).normalize();
+                if (delta.dot(direction) > 0.88) target.hurt(level.damageSources().magic(), damage);
+            }
         }
-        level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.PLAYERS, 0.85F, 0.8F + spell * 0.015F + technique * 0.12F);
+        level.sendParticles(ParticleTypes.CRIT, origin.x, origin.y, origin.z, 24, 0.4, 0.4, 0.4, 0.2);
+    }
+
+    private void ultimateRing(ServerLevel level, Player player, ParticleOptions particle,
+                              double radius, float damage, double knockback) {
+        Vec3 center = player.position().add(0, 0.15, 0);
+        for (int ring = 1; ring <= 3; ring++) {
+            double r = radius * ring / 3.0;
+            for (int i = 0; i < 48; i++) {
+                double angle = Math.PI * 2.0 * i / 48.0;
+                double x = center.x + Math.cos(angle) * r;
+                double z = center.z + Math.sin(angle) * r;
+                level.sendParticles(particle, x, center.y + 0.25 * ring, z, 3, 0.08, 0.18, 0.08, 0.025);
+            }
+        }
+        level.sendParticles(ParticleTypes.FLASH, center.x, center.y + 1, center.z, 1, 0, 0, 0, 0);
+        damageRadius(level, player, radius, damage, knockback);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
+                player.getBoundingBox().inflate(radius), e -> e != player && e.isAlive())) {
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+        }
     }
 
     private void astralBurst(ServerLevel level, Player player, Vec3 origin) {

@@ -109,7 +109,7 @@ public class AbilityMenuScreen extends Screen {
         }
 
         graphics.drawCenteredString(this.font,
-                Component.literal("30 powers  •  Select one, then RIGHT CLICK with your staff to cast"),
+                Component.literal("30 powers  •  RIGHT CLICK: cast  •  SPRINT + RIGHT CLICK: cycle technique"),
                 this.width / 2, top + 300, 0xFF9E91B8);
     }
 

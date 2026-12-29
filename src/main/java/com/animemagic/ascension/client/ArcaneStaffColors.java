@@ -2,7 +2,11 @@ package com.animemagic.ascension.client;
 
 import com.animemagic.ascension.AnimeMagicAscension;
 import com.animemagic.ascension.item.ArcaneFocusItem;
+import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public final class ArcaneStaffColors {
     private static final int[] SPELL_COLORS = {
@@ -17,8 +21,12 @@ public final class ArcaneStaffColors {
     private ArcaneStaffColors() {}
 
     public static void register(RegisterColorHandlersEvent.Item event) {
+        List<Item> staffs = new ArrayList<>();
+        staffs.add(AnimeMagicAscension.ARCANE_FOCUS.get());
+        AnimeMagicAscension.ELEMENTAL_STAVES.forEach(staff -> staffs.add(staff.get()));
         event.register((stack, tintIndex) -> tintIndex == 1
-                ? SPELL_COLORS[Math.floorMod(ArcaneFocusItem.getClientSelectedSpell(), SPELL_COLORS.length)]
-                : 0xFFFFFF, AnimeMagicAscension.ARCANE_FOCUS.get());
+                ? SPELL_COLORS[stack.getItem() instanceof ArcaneFocusItem staff && staff.getFixedSpell() >= 0
+                    ? staff.getFixedSpell() : ArcaneFocusItem.getClientSelectedSpell()] : 0xFFFFFF,
+                staffs.toArray(Item[]::new));
     }
 }
