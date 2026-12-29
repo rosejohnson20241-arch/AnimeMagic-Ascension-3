@@ -170,11 +170,66 @@ public class ArcaneFocusItem extends Item {
             }
             default -> beam(level, player, origin, look, theme, 10, 7.0F);
         }
+        applyElementalSignature(level, player, spell, technique);
         level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL,
                 SoundSource.PLAYERS, 0.9F, 0.72F + spell * 0.012F + technique * 0.18F);
         level.playSound(null, player.blockPosition(), technique == 2
                 ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.AMETHYST_BLOCK_CHIME.value(),
                 SoundSource.PLAYERS, technique == 2 ? 0.75F : 0.55F, 0.8F + (spell % 6) * 0.12F);
+    }
+
+    private void applyElementalSignature(ServerLevel level, Player player, int spell, int technique) {
+        double radius = technique == 2 ? 7.0 : technique == 1 ? 4.5 : 3.0;
+        AABB area = player.getBoundingBox().inflate(radius);
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, area,
+                entity -> entity != player && entity.isAlive());
+        switch (spell) {
+            case 5, 19 -> {
+                for (LivingEntity target : targets) {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN,
+                            technique == 2 ? 180 : 90, technique == 2 ? 2 : 1));
+                    if (technique == 2) target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
+                }
+                level.sendParticles(ParticleTypes.SNOWFLAKE, player.getX(), player.getY() + 1,
+                        player.getZ(), 110, radius * 0.45, 1.1, radius * 0.45, 0.08);
+            }
+            case 6, 28 -> {
+                for (LivingEntity target : targets) {
+                    target.addEffect(new MobEffectInstance(MobEffects.GLOWING, 100, 0));
+                    target.hurt(level.damageSources().magic(), technique == 2 ? 4.0F : 1.5F);
+                }
+                level.sendParticles(ParticleTypes.ELECTRIC_SPARK, player.getX(), player.getY() + 1,
+                        player.getZ(), 95, radius * 0.5, 1.0, radius * 0.5, 0.18);
+            }
+            case 7, 10, 27 -> {
+                for (LivingEntity target : targets) target.setSecondsOnFire(technique == 2 ? 8 : 4);
+                level.sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 1,
+                        player.getZ(), 100, radius * 0.4, 0.9, radius * 0.4, 0.06);
+            }
+            case 14, 23 -> {
+                for (LivingEntity target : targets) {
+                    target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 120, 2));
+                    target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 0));
+                }
+                level.sendParticles(ParticleTypes.PORTAL, player.getX(), player.getY() + 1,
+                        player.getZ(), 90, radius * 0.45, 0.8, radius * 0.45, 0.12);
+            }
+            case 17 -> {
+                for (LivingEntity target : targets) {
+                    Vec3 away = target.position().subtract(player.position()).normalize();
+                    target.knockback(technique == 2 ? 1.8 : 0.9, -away.x, -away.z);
+                }
+                level.sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY() + 1,
+                        player.getZ(), 100, radius * 0.45, 0.4, radius * 0.45, 0.12);
+            }
+            case 18, 26 -> {
+                player.heal(technique == 2 ? 6.0F : 2.0F);
+                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, technique == 2 ? 200 : 80, 0));
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, player.getX(), player.getY() + 1,
+                        player.getZ(), 80, 1.0, 1.0, 1.0, 0.1);
+            }
+            default -> { }
+        }
     }
 
     private ParticleOptions spellParticle(int spell) {
