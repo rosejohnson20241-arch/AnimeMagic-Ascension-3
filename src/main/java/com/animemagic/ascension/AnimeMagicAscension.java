@@ -10,12 +10,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.DistExecutor;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import io.netty.buffer.ByteBuf;
 
 @Mod(AnimeMagicAscension.MOD_ID)
 public final class AnimeMagicAscension {
@@ -42,15 +41,19 @@ public final class AnimeMagicAscension {
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToClient(CastAnimationPayload.TYPE,
-                CastAnimationPayload.STREAM_CODEC, (payload, context) ->
-                        DistExecutor.safeRunWhenOn(Dist.CLIENT,
-                                () -> () -> ClientSetup.receive(payload)));
+                CastAnimationPayload.STREAM_CODEC, (payload, context) -> {
+                    if (FMLEnvironment.dist == Dist.CLIENT) {
+                        ClientSetup.receive(payload);
+                    }
+                });
     }
 
     public AnimeMagicAscension(IEventBus modBus) {
         ITEMS.register(modBus);
         TABS.register(modBus);
         modBus.addListener(AnimeMagicAscension::registerPayloads);
-        DistExecutor.safeRunWhenOn(Dist.CLIENT, () -> () -> ClientSetup.register(modBus));
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            ClientSetup.register(modBus);
+        }
     }
 }
