@@ -18,7 +18,8 @@ public final class ArcaneStaffColors {
 
     public static void register(RegisterColorHandlersEvent.Item event) {
         event.register((stack, tintIndex) -> tintIndex == 1
-                ? SPELL_COLORS[Math.floorMod(ArcaneFocusItem.getClientSelectedSpell(), SPELL_COLORS.length)]
-                : 0xFFFFFF, AnimeMagicAscension.ARCANE_FOCUS.get());
+                ? SPELL_COLORS[ArcaneFocusItem.spellFor(stack)] : 0xFFFFFF,
+                AnimeMagicAscension.ARCANE_FOCUS.get(),
+                AnimeMagicAscension.ELEMENTAL_STAVES.stream().map(staff -> staff.get()).toArray(net.minecraft.world.item.Item[]::new));
     }
 }
