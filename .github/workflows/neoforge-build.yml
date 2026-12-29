@@ -1,13 +1,14 @@
-name: NeoForge build
+name: Build Anime Magic Ascension
 on:
   push:
-    branches: [main, god-wand-quality-upgrade]
-  pull_request:
     branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
 concurrency:
-  group: neoforge-build-${{ github.ref }}
+  group: anime-magic-build-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,5 +21,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.10.2'
-      - name: Build mod
-        run: gradle build --no-daemon
+      - name: Compile and package NeoForge mod
+        run: gradle clean build --no-daemon
+      - name: Publish single mod JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnimeMagic-Ascension-NeoForge-1.21.1
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30
