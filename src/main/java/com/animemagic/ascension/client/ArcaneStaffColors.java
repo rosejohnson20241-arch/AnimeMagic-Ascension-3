@@ -25,7 +25,8 @@ public final class ArcaneStaffColors {
         staffs.add(AnimeMagicAscension.ARCANE_FOCUS.get());
         AnimeMagicAscension.ELEMENTAL_STAVES.forEach(staff -> staffs.add(staff.get()));
         event.register((stack, tintIndex) -> tintIndex == 1
-                ? SPELL_COLORS[ArcaneFocusItem.spellFor(stack)] : 0xFFFFFF,
+                ? SPELL_COLORS[stack.getItem() instanceof ArcaneFocusItem staff && staff.getFixedSpell() >= 0
+                    ? staff.getFixedSpell() : ArcaneFocusItem.getClientSelectedSpell()] : 0xFFFFFF,
                 staffs.toArray(Item[]::new));
     }
 }
