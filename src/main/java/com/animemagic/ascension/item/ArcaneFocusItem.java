@@ -173,7 +173,7 @@ public class ArcaneFocusItem extends Item {
         level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL,
                 SoundSource.PLAYERS, 0.9F, 0.72F + spell * 0.012F + technique * 0.18F);
         level.playSound(null, player.blockPosition(), technique == 2
-                ? SoundEvents.GENERIC_EXPLODE : SoundEvents.AMETHYST_BLOCK_CHIME,
+                ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.AMETHYST_BLOCK_CHIME.value(),
                 SoundSource.PLAYERS, technique == 2 ? 0.75F : 0.55F, 0.8F + (spell % 6) * 0.12F);
     }
 
