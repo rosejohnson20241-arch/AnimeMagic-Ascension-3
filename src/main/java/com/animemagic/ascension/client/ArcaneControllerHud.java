@@ -34,9 +34,10 @@ public final class ArcaneControllerHud {
                     if (minecraft.player == null || minecraft.options.hideGui) return;
                     ItemStack main = minecraft.player.getMainHandItem();
                     ItemStack off = minecraft.player.getOffhandItem();
-                    if (!main.is(AnimeMagicAscension.ARCANE_FOCUS.get()) && !off.is(AnimeMagicAscension.ARCANE_FOCUS.get())) return;
+                    if (!AnimeMagicAscension.isMagicStaff(main.getItem()) && !AnimeMagicAscension.isMagicStaff(off.getItem())) return;
 
-                    int selected = Math.floorMod(ArcaneFocusItem.getClientSelectedSpell(), SPELLS.length);
+                    ItemStack held = AnimeMagicAscension.isMagicStaff(main.getItem()) ? main : off;
+                    int selected = ArcaneFocusItem.spellFor(held);
                     int left = 10;
                     int top = 28;
                     int panelWidth = 220;
