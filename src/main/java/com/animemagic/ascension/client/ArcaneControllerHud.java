@@ -37,7 +37,7 @@ public final class ArcaneControllerHud {
                     if (!AnimeMagicAscension.isMagicStaff(main.getItem()) && !AnimeMagicAscension.isMagicStaff(off.getItem())) return;
 
                     ItemStack held = AnimeMagicAscension.isMagicStaff(main.getItem()) ? main : off;
-                    int selected = ArcaneFocusItem.spellFor(held);
+                    int selected = ((ArcaneFocusItem) held.getItem()).spellFor(held);
                     int left = 10;
                     int top = 28;
                     int panelWidth = 220;
