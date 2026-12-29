@@ -176,7 +176,7 @@ public class ArcaneFocusItem extends Item {
         level.playSound(null, player.blockPosition(), SoundEvents.EVOKER_CAST_SPELL,
                 SoundSource.PLAYERS, 0.9F, 0.72F + spell * 0.012F + technique * 0.18F);
         level.playSound(null, player.blockPosition(), technique == 2
-                ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.AMETHYST_BLOCK_CHIME.value(),
+                ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.PLAYERS, technique == 2 ? 0.75F : 0.55F, 0.8F + (spell % 6) * 0.12F);
     }
 
@@ -204,7 +204,7 @@ public class ArcaneFocusItem extends Item {
                         player.getZ(), 95, radius * 0.5, 1.0, radius * 0.5, 0.18);
             }
             case 7, 10, 27 -> {
-                for (LivingEntity target : targets) target.setSecondsOnFire(technique == 2 ? 8 : 4);
+                for (LivingEntity target : targets) target.setRemainingFireTicks((technique == 2 ? 8 : 4) * 20);
                 level.sendParticles(ParticleTypes.FLAME, player.getX(), player.getY() + 1,
                         player.getZ(), 100, radius * 0.4, 0.9, radius * 0.4, 0.06);
             }
