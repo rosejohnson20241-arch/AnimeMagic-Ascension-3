@@ -31,14 +31,14 @@ public final class ArcaneControllerHud {
                     graphics.fill(left, top, left + width, top + height, 0xD00A0715);
                     graphics.fill(left, top, left + width, top + 2, 0xFF7137C8);
                     graphics.fill(left, top + 2, left + 3, top + height, 0xFF7137C8);
-                    graphics.drawString(minecraft.font, Component.literal("VOID • RIFT ARTS"),
+                    graphics.drawString(minecraft.font, Component.literal("VOID • RIFT DASH"),
                             left + 9, top + 8, 0xFFDCC8FF, false);
                     graphics.drawString(minecraft.font,
                             Component.literal("Technique: " + ArcaneFocusItem.techniqueName(1, technique)),
                             left + 9, top + 23, 0xFFB99AFF, false);
                     graphics.drawString(minecraft.font, Component.literal("RIGHT CLICK • CAST"),
                             left + 9, top + 39, 0xFFE9E0FF, false);
-                    graphics.drawString(minecraft.font, Component.literal("SPRINT + RIGHT CLICK • SWITCH TECHNIQUE"),
+                    graphics.drawString(minecraft.font, Component.literal("BLINK • RIFT SLASH • MAGIC DAMAGE"),
                             left + 9, top + 49, 0xFF9D8BBF, false);
                 });
     }
