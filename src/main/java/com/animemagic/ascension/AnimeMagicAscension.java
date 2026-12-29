@@ -8,6 +8,9 @@ import com.animemagic.ascension.client.ArcaneControllerHud;
 import com.animemagic.ascension.client.ArcaneKeyHandler;
 import com.animemagic.ascension.client.ArcaneStaffColors;
 import com.animemagic.ascension.network.SelectSpellPayload;
+import com.animemagic.ascension.network.CastAnimationPayload;
+import com.animemagic.ascension.client.ArcaneCastRenderer;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.api.distmarker.Dist;
@@ -68,7 +71,14 @@ public final class AnimeMagicAscension {
                     .build());
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(SelectSpellPayload.TYPE, SelectSpellPayload.STREAM_CODEC, SelectSpellPayload::handle);
+        event.registrar("1")
+                .playToServer(SelectSpellPayload.TYPE, SelectSpellPayload.STREAM_CODEC, SelectSpellPayload::handle)
+                .playToClient(CastAnimationPayload.TYPE, CastAnimationPayload.STREAM_CODEC,
+                        (payload, context) -> {
+                            if (FMLEnvironment.dist == Dist.CLIENT) {
+                                ArcaneCastRenderer.receive(payload);
+                            }
+                        });
     }
 
     public AnimeMagicAscension(IEventBus modBus) {
@@ -77,6 +87,7 @@ public final class AnimeMagicAscension {
         modBus.addListener(AnimeMagicAscension::registerPayloads);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ArcaneControllerHud.register(modBus);
+            NeoForge.EVENT_BUS.addListener(ArcaneCastRenderer::render);
             ArcaneKeyHandler.register(modBus);
             modBus.addListener(ArcaneStaffColors::register);
         }
