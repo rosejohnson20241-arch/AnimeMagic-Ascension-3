@@ -87,8 +87,11 @@ public class ArcaneFocusItem extends Item {
     }
 
     public int getFixedSpell() { return fixedSpell; }
-    public static int spellFor(ItemStack stack) {
-        return getClientSelectedSpell();
+
+    /** Dedicated elemental staffs always cast their own spell. The basic Arcane Focus
+     * remains a flexible catalyst controlled by the V-key ability menu. */
+    public int spellFor(ItemStack stack) {
+        return fixedSpell >= 0 ? Math.floorMod(fixedSpell, SPELLS.length) : getClientSelectedSpell();
     }
 
     @Override
@@ -100,7 +103,8 @@ public class ArcaneFocusItem extends Item {
             } else {
                 int next = (player.getPersistentData().getInt(TECHNIQUE_TAG) + 1) % 3;
                 player.getPersistentData().putInt(TECHNIQUE_TAG, next);
-                int spell = Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
+                int spell = fixedSpell >= 0 ? Math.floorMod(fixedSpell, SPELLS.length)
+                        : Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
                 player.displayClientMessage(Component.literal("§bTechnique: §f" + techniqueName(spell, next) + " §7(" + (next + 1) + "/3)"), true);
                 level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.7F, 1.2F + next * 0.15F);
             }
@@ -110,7 +114,8 @@ public class ArcaneFocusItem extends Item {
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
 
-        int selected = Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
+        int selected = fixedSpell >= 0 ? Math.floorMod(fixedSpell, SPELLS.length)
+                : Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
         long now = level.getGameTime();
         long readyAt = player.getPersistentData().getLong(COOLDOWN_TAG + selected);
         if (now < readyAt) {
