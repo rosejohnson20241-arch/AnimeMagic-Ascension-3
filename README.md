@@ -1,19 +1,27 @@
 # Anime Magic: Ascension
 
-An anime-inspired magic mod prototype for **Minecraft 1.21.1**, **NeoForge 21.1.172**, and **Java 21**.
+A standalone anime-inspired combat and magic mod for **Minecraft 1.21.1**, **NeoForge 21.1.172**, and **Java 21**.
 
-## Current playable abilities
+## Included gameplay
 
-- **Astral Burst** — area magic damage with knockback, flash, and end-rod particles.
-- **Void Step** — collision-checked forward blink with portal particles.
-- **Crimson Arc** — forward slash with flame and sweep particles.
-- **Celestial Guard** — temporary resistance, speed, and regeneration.
+- **30 selectable spells**, each with three techniques (90 spell/technique combinations).
+- **Eight distinct 3D elemental staffs**: Astral, Void, Inferno, Celestial, Thunder, Frost, Nature, and Blood. Each staff has its own five-spell selection.
+- **Eight legendary weapons**: Inferno Blade, Void Reaper, Heaven's Wrath, Thunder Sovereign, Eclipse Dual Blades, Worldbreaker Greatsword, Chronos Daggers, and Phoenix Bow.
+- Weapon-specific attack shapes, elemental status effects, cooldowns, and ultimate attacks.
+- Original layered particle choreography, casting seals, helixes, impact flashes, and staff-specific visual signatures.
+- Server-authoritative spell selection and combat effects so other players see the combat results in multiplayer.
+- A dedicated on-screen ability menu and third-person casting pose.
 
 ## Controls
 
-- Right-click with the Arcane Focus to cast the selected spell.
-- Sneak + right-click to cycle to the next spell.
-- Find the Arcane Focus in the **Anime Magic** creative tab.
+- **V** — open the ability menu while holding a staff.
+- **Click a spell** — select one of the spells available to that staff.
+- **Click Technique I / II / III** or press **1 / 2 / 3** in the menu — choose the technique.
+- **Right-click** — cast the selected spell or attack with the held magic weapon.
+- **Sprint + right-click** with a staff — cycle its technique.
+- **ESC** — close the ability menu.
+
+Find the staffs and weapons in the **Anime Magic** creative tab.
 
 ## Build
 
@@ -22,10 +30,8 @@ Requires JDK 21 and internet access on the first build so Gradle can download Ne
 - Windows: `gradlew.bat build`
 - Linux/macOS: `./gradlew build`
 
-The built JAR is written to `build/libs/`.
+The installable mod JAR is written to `build/libs/AnimeMagic-Ascension-1.0.0.jar`.
 
-## Roadmap
+## God Wand quality reference and licensing
 
-The current repository is an early gameplay prototype. The planned expansion includes a custom legendary staff, a 30-spell roster, a dedicated on-screen spell-selection interface, cooldowns, and more elaborate spell effects. Those features are not yet implemented. The current abilities use vanilla particles and sounds; custom models, animation rigs, and audio still need to be added.
-
-The God Wand is a gameplay-quality reference only; its proprietary code and assets are not included.
+God Wand is a gameplay-quality reference only. This project uses original Anime Magic code, models, textures, particles, and vanilla sound events; it does not bundle God Wand's proprietary textures, sounds, music, branding, or compiled mod. No God Wand installation is required.
