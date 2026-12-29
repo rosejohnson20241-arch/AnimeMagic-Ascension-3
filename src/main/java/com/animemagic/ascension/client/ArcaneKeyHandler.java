@@ -29,8 +29,8 @@ public final class ArcaneKeyHandler {
         Minecraft minecraft = Minecraft.getInstance();
         while (OPEN_ABILITY_MENU.consumeClick()) {
             if (minecraft.player == null || minecraft.screen != null) continue;
-            if (minecraft.player.getMainHandItem().is(AnimeMagicAscension.ARCANE_FOCUS.get())
-                    || minecraft.player.getOffhandItem().is(AnimeMagicAscension.ARCANE_FOCUS.get())) {
+            if (AnimeMagicAscension.isMagicStaff(minecraft.player.getMainHandItem().getItem())
+                    || AnimeMagicAscension.isMagicStaff(minecraft.player.getOffhandItem().getItem())) {
                 minecraft.setScreen(new AbilityMenuScreen());
             }
         }
