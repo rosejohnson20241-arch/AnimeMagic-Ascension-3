@@ -214,13 +214,13 @@ jobs:
           {"item.animemultiverse.kamehameha":"Kamehameha","item.animemultiverse.rasenshuriken":"Rasenshuriken","item.animemultiverse.hinokami_kagura":"Hinokami Kagura"}
           EOF
           cat > addon/src/main/resources/assets/animemultiverse/models/item/kamehameha.json <<'EOF'
-          {"parent":"item/generated","textures":{"layer0":"minecraft:item:prismarine_crystals"}}
+          {"parent":"item/generated","textures":{"layer0":"minecraft:item/prismarine_crystals"}}
           EOF
           cat > addon/src/main/resources/assets/animemultiverse/models/item/rasenshuriken.json <<'EOF'
-          {"parent":"item/generated","textures":{"layer0":"minecraft:item:nether_star"}}
+          {"parent":"item/generated","textures":{"layer0":"minecraft:item/nether_star"}}
           EOF
           cat > addon/src/main/resources/assets/animemultiverse/models/item/hinokami_kagura.json <<'EOF'
-          {"parent":"item/generated","textures":{"layer0":"minecraft:item:blaze_powder"}}
+          {"parent":"item/generated","textures":{"layer0":"minecraft:item/blaze_powder"}}
           EOF
       - name: Build God Wand dependency
         working-directory: godwand
