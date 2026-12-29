@@ -26,7 +26,6 @@ public class ArcaneFocusItem extends Item {
     public static final String SPELL_TAG = "AnimeMagicSpell";
     private static final String COOLDOWN_TAG = "AnimeMagicCooldown";
     private static final String TECHNIQUE_TAG = "AnimeMagicTechnique";
-    private static int clientSelectedSpell = 0;
     private final int fixedSpell;
     private static int clientSelectedTechnique = 0;
     private static final String[][] TECHNIQUES = {
@@ -61,15 +60,13 @@ public class ArcaneFocusItem extends Item {
         {"Judgment Bolt", "Heavenly Rain", "Final Verdict"},
         {"Ascendant Aura", "Celestial Nova", "Limit Break"}
     };
-    public static int getClientSelectedSpell() { return clientSelectedSpell; }
-    public static void setClientSelectedSpell(int spell) { clientSelectedSpell = Math.floorMod(spell, SPELLS.length); }
     public static int getClientSelectedTechnique() { return clientSelectedTechnique; }
     public static void cycleClientTechnique() { clientSelectedTechnique = (clientSelectedTechnique + 1) % 3; }
     public static String techniqueName(int spell, int technique) {
         return TECHNIQUES[Math.floorMod(spell, SPELLS.length)][Math.floorMod(technique, 3)];
     }
-    public static int spellCount() { return SPELLS.length; }
-    public static String spellName(int spell) { return SPELLS[Math.floorMod(spell, SPELLS.length)]; }
+    public static int spellCount() { return 1; }
+    public static String spellName(int spell) { return "Void"; }
     private static final String[] SPELLS = {
         "Astral Burst", "Void Step", "Crimson Arc", "Celestial Guard",
         "Solar Lance", "Frost Nova", "Thunderclap", "Dragon's Breath",
@@ -90,11 +87,8 @@ public class ArcaneFocusItem extends Item {
 
     public int getFixedSpell() { return fixedSpell; }
 
-    /** Dedicated elemental staffs always cast their own spell. The basic Arcane Focus
-     * remains a flexible catalyst controlled by the V-key ability menu. */
-    public int spellFor(ItemStack stack) {
-        return fixedSpell >= 0 ? Math.floorMod(fixedSpell, SPELLS.length) : getClientSelectedSpell();
-    }
+    /** The focused release exposes only the Void Staff and its three techniques. */
+    public int spellFor(ItemStack stack) { return 1; }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
@@ -105,8 +99,7 @@ public class ArcaneFocusItem extends Item {
             } else {
                 int next = (player.getPersistentData().getInt(TECHNIQUE_TAG) + 1) % 3;
                 player.getPersistentData().putInt(TECHNIQUE_TAG, next);
-                int spell = fixedSpell >= 0 ? Math.floorMod(fixedSpell, SPELLS.length)
-                        : Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
+                int spell = 1;
                 player.displayClientMessage(Component.literal("§bTechnique: §f" + techniqueName(spell, next) + " §7(" + (next + 1) + "/3)"), true);
                 level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.7F, 1.2F + next * 0.15F);
             }
@@ -116,8 +109,7 @@ public class ArcaneFocusItem extends Item {
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
 
-        int selected = fixedSpell >= 0 ? Math.floorMod(fixedSpell, SPELLS.length)
-                : Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
+        int selected = 1;
         long now = level.getGameTime();
         long readyAt = player.getPersistentData().getLong(COOLDOWN_TAG + selected);
         if (now < readyAt) {
@@ -128,18 +120,20 @@ public class ArcaneFocusItem extends Item {
             player.swing(hand, true);
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
                     new CastAnimationPayload(player.getId(), selected, technique));
-            cast((ServerLevel) level, player, selected, technique);
-            player.getPersistentData().putLong(COOLDOWN_TAG + selected, now + cooldown(selected));
+            castVoid((ServerLevel) level, player,
+                    player.position().add(0.0D, player.getBbHeight() * 0.65D, 0.0D),
+                    player.getLookAngle().normalize(), technique);
+            player.getPersistentData().putLong(COOLDOWN_TAG + selected, now + cooldown(technique));
         }
         return InteractionResultHolder.sidedSuccess(stack, false);
     }
 
-    private long cooldown(int spell) {
-        return switch (spell) {
-            case 1, 11, 17 -> 100;
-            case 3, 12, 22 -> 180;
-            case 26, 27, 28, 29 -> 240;
-            default -> 80;
+    private long cooldown(int technique) {
+        return switch (technique) {
+            case 0 -> 100L;
+            case 1 -> 160L;
+            case 2 -> 300L;
+            default -> 100L;
         };
     }
 
