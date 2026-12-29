@@ -146,6 +146,10 @@ public class ArcaneFocusItem extends Item {
     private void cast(ServerLevel level, Player player, int spell, int technique) {
         Vec3 look = player.getLookAngle().normalize();
         Vec3 origin = player.position().add(0, player.getBbHeight() * 0.65, 0);
+        if (spell == 1) {
+            castVoid(level, player, origin, look, technique);
+            return;
+        }
         ParticleOptions theme = spellParticle(spell);
         // Each technique is a different combat shape: focused strike, multi-lane barrage,
         // or a high-cost area finisher. The spell determines its own visual language.
@@ -187,6 +191,129 @@ public class ArcaneFocusItem extends Item {
         level.playSound(null, player.blockPosition(), technique == 2
                 ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.AMETHYST_BLOCK_CHIME,
                 SoundSource.PLAYERS, technique == 2 ? 0.75F : 0.55F, 0.8F + (spell % 6) * 0.12F);
+    }
+
+    /** Three bespoke Void techniques: a blink-cut, paired rifts, and a collapsing singularity. */
+    private void castVoid(ServerLevel level, Player player, Vec3 origin, Vec3 look, int technique) {
+        switch (technique) {
+            case 0 -> voidRiftSlash(level, player, origin, look);
+            case 1 -> voidGatePair(level, player, origin, look);
+            case 2 -> voidAbyssalCollapse(level, player, origin, look);
+            default -> voidRiftSlash(level, player, origin, look);
+        }
+        level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT,
+                SoundSource.PLAYERS, 0.9F, technique == 2 ? 0.55F : 1.25F);
+        level.playSound(null, player.blockPosition(), technique == 2
+                ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.AMETHYST_BLOCK_CHIME,
+                SoundSource.PLAYERS, technique == 2 ? 0.8F : 0.65F,
+                technique == 1 ? 0.72F : 1.0F);
+    }
+
+    /** A short collision-safe blink followed by a wide, dark-energy crescent. */
+    private void voidRiftSlash(ServerLevel level, Player player, Vec3 origin, Vec3 look) {
+        Vec3 start = player.position();
+        Vec3 destination = start;
+        for (int i = 1; i <= 6; i++) {
+            Vec3 candidate = start.add(look.scale(i * 0.55D));
+            if (!level.noCollision(player, player.getBoundingBox().move(candidate.subtract(start)))) break;
+            destination = candidate;
+        }
+        if (destination.distanceToSqr(start) > 0.2D) {
+            level.sendParticles(ParticleTypes.PORTAL, start.x, start.y + 1.0D, start.z,
+                    70, 0.35D, 0.8D, 0.35D, 0.45D);
+            player.teleportTo(destination.x, destination.y, destination.z);
+            level.sendParticles(ParticleTypes.PORTAL, destination.x, destination.y + 1.0D,
+                    destination.z, 85, 0.45D, 0.9D, 0.45D, 0.5D);
+        }
+
+        Vec3 slashOrigin = player.position().add(0.0D, player.getBbHeight() * 0.62D, 0.0D);
+        Vec3 side = new Vec3(-look.z, 0.0D, look.x).normalize();
+        for (int step = 0; step <= 20; step++) {
+            double angle = -1.15D + step * (2.3D / 20.0D);
+            Vec3 point = slashOrigin.add(look.scale(2.5D * Math.cos(angle)))
+                    .add(side.scale(2.5D * Math.sin(angle)));
+            level.sendParticles(ParticleTypes.PORTAL, point.x, point.y, point.z,
+                    4, 0.08D, 0.08D, 0.08D, 0.025D);
+            if (step % 2 == 0) {
+                level.sendParticles(ParticleTypes.END_ROD, point.x, point.y, point.z,
+                        1, 0.02D, 0.02D, 0.02D, 0.0D);
+            }
+        }
+        AABB sweep = player.getBoundingBox().expandTowards(look.scale(5.5D)).inflate(2.0D, 1.2D, 2.0D);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, sweep,
+                e -> e != player && e.isAlive())) {
+            Vec3 delta = target.position().subtract(slashOrigin);
+            if (delta.dot(look) > 0.0D && delta.dot(look) < 6.0D
+                    && Math.abs(delta.dot(side)) < 2.3D) {
+                target.hurt(level.damageSources().magic(), 9.0F);
+                target.knockback(0.9D, -look.x, -look.z);
+            }
+        }
+    }
+
+    /** Opens two linked-looking rifts which drag nearby enemies into their shared line. */
+    private void voidGatePair(ServerLevel level, Player player, Vec3 origin, Vec3 look) {
+        Vec3 side = new Vec3(-look.z, 0.0D, look.x).normalize();
+        Vec3 midpoint = player.position().add(look.scale(5.0D)).add(0.0D, 1.0D, 0.0D);
+        Vec3 first = midpoint.add(side.scale(2.2D));
+        Vec3 second = midpoint.subtract(side.scale(2.2D));
+        for (int ring = 0; ring < 2; ring++) {
+            for (int i = 0; i < 32; i++) {
+                double angle = Math.PI * 2.0D * i / 32.0D;
+                double y = Math.sin(angle) * (1.2D + ring * 0.35D);
+                double forward = Math.cos(angle) * (0.7D + ring * 0.25D);
+                for (Vec3 gate : List.of(first, second)) {
+                    Vec3 point = gate.add(look.scale(forward)).add(0.0D, y, 0.0D);
+                    level.sendParticles(ParticleTypes.PORTAL, point.x, point.y, point.z,
+                            2, 0.025D, 0.025D, 0.025D, 0.04D);
+                }
+            }
+        }
+        level.sendParticles(ParticleTypes.PORTAL, midpoint.x, midpoint.y, midpoint.z,
+                90, 2.0D, 1.2D, 2.0D, 0.16D);
+        AABB field = new AABB(midpoint, midpoint).inflate(5.0D, 2.8D, 5.0D);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, field,
+                e -> e != player && e.isAlive())) {
+            Vec3 pull = midpoint.subtract(target.position());
+            double distance = Math.max(0.5D, pull.length());
+            target.knockback(1.35D, -pull.x / distance, -pull.z / distance);
+            target.hurt(level.damageSources().magic(), 6.5F);
+        }
+        for (int i = 0; i < 18; i++) {
+            double t = i / 17.0D;
+            Vec3 point = first.lerp(second, t);
+            level.sendParticles(ParticleTypes.END_ROD, point.x, point.y, point.z,
+                    3, 0.12D, 0.25D, 0.12D, 0.015D);
+        }
+    }
+
+    /** Charges a dense rift at range, then collapses it in a radial implosion. */
+    private void voidAbyssalCollapse(ServerLevel level, Player player, Vec3 origin, Vec3 look) {
+        Vec3 center = player.position().add(look.scale(7.0D)).add(0.0D, 1.0D, 0.0D);
+        for (int layer = 0; layer < 4; layer++) {
+            double radius = 2.8D - layer * 0.48D;
+            for (int i = 0; i < 44; i++) {
+                double angle = Math.PI * 2.0D * i / 44.0D + layer * 0.35D;
+                double y = Math.sin(angle * 2.0D + layer) * 0.75D;
+                Vec3 point = center.add(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+                level.sendParticles(ParticleTypes.PORTAL, point.x, point.y, point.z,
+                        3, 0.06D, 0.06D, 0.06D, 0.025D);
+            }
+        }
+        level.sendParticles(ParticleTypes.END_ROD, center.x, center.y, center.z,
+                70, 1.5D, 1.3D, 1.5D, 0.025D);
+        AABB collapse = new AABB(center, center).inflate(5.0D, 3.0D, 5.0D);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, collapse,
+                e -> e != player && e.isAlive())) {
+            Vec3 pull = center.subtract(target.position());
+            double distance = Math.max(0.5D, pull.length());
+            target.knockback(2.0D, -pull.x / distance, -pull.z / distance);
+            target.hurt(level.damageSources().magic(), 15.0F);
+            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
+        }
+        level.sendParticles(ParticleTypes.FLASH, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+        level.sendParticles(ParticleTypes.PORTAL, center.x, center.y, center.z,
+                150, 0.2D, 0.2D, 0.2D, 0.65D);
     }
 
     private void applyElementalSignature(ServerLevel level, Player player, int spell, int technique) {
