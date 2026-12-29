@@ -66,12 +66,12 @@ public final class ArcaneCastRenderer {
         }
 
         var pose = event.getPoseStack();
-        pose.pushPose();
+        // The event shares the renderer's active pose stack; leave the transformed
+        // pose in place for this player's render pass (the renderer owns its push/pop).
         pose.translate(0.0D, 0.95D, 0.0D);
         pose.mulPose(Axis.YP.rotation(twist));
         pose.mulPose(Axis.ZP.rotation(lean));
         pose.translate(0.0D, -0.95D, 0.0D);
-        pose.popPose();
 
         // Local client-side motes follow the synchronized cast, supplementing the
         // server-authored combat particles without changing gameplay or hit detection.
