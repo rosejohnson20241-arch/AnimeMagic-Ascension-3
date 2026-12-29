@@ -159,7 +159,13 @@ public class ArcaneFocusItem extends Item {
         }
 
         Vec3 slashOrigin = player.position().add(0.0D, player.getBbHeight() * 0.62D, 0.0D);
-        Vec3 side = new Vec3(-look.z, 0.0D, look.x).normalize();
+        Vec3 side = new Vec3(-look.z, 0.0D, look.x);
+        // A nearly vertical aim has no horizontal cross-product; keep the slash stable.
+        if (side.lengthSqr() < 1.0E-6D) {
+            side = new Vec3(1.0D, 0.0D, 0.0D);
+        } else {
+            side = side.normalize();
+        }
         for (int step = 0; step <= 20; step++) {
             double angle = -1.15D + step * (2.3D / 20.0D);
             Vec3 point = slashOrigin.add(look.scale(2.5D * Math.cos(angle)))
