@@ -28,14 +28,10 @@ public class ArcaneFocusItem extends Item {
     private static final String TECHNIQUE_TAG = "AnimeMagicTechnique";
     private final int fixedSpell;
     private static int clientSelectedTechnique = 0;
-    private static final String[] VOID_TECHNIQUES = {
-        "Rift Dash", "Shadow Swap", "Abyssal Hunt"
-    };
-    public static int getClientSelectedTechnique() { return clientSelectedTechnique; }
-    public static void cycleClientTechnique() { clientSelectedTechnique = (clientSelectedTechnique + 1) % 3; }
-    public static String techniqueName(int spell, int technique) {
-        return VOID_TECHNIQUES[Math.floorMod(technique, VOID_TECHNIQUES.length)];
-    }
+    private static final String[] VOID_TECHNIQUES = { "Rift Dash" };
+    public static int getClientSelectedTechnique() { return 0; }
+    public static void cycleClientTechnique() { /* Only the completed technique is exposed. */ }
+    public static String techniqueName(int spell, int technique) { return VOID_TECHNIQUES[0]; }
     public static int spellCount() { return 1; }
     public static String spellName(int spell) { return "Void"; }
 
@@ -48,24 +44,12 @@ public class ArcaneFocusItem extends Item {
 
     public int getFixedSpell() { return fixedSpell; }
 
-    /** The focused release exposes only the Void Staff and its three techniques. */
+    /** The first focused release exposes the Void Staff and Rift Dash only. */
     public int spellFor(ItemStack stack) { return 1; }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player.isSprinting()) {
-            if (level.isClientSide()) {
-                cycleClientTechnique();
-            } else {
-                int next = (player.getPersistentData().getInt(TECHNIQUE_TAG) + 1) % 3;
-                player.getPersistentData().putInt(TECHNIQUE_TAG, next);
-                int spell = 1;
-                player.displayClientMessage(Component.literal("§bTechnique: §f" + techniqueName(spell, next) + " §7(" + (next + 1) + "/3)"), true);
-                level.playSound(null, player.blockPosition(), SoundEvents.ENCHANTMENT_TABLE_USE, SoundSource.PLAYERS, 0.7F, 1.2F + next * 0.15F);
-            }
-            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-        }
         if (level.isClientSide()) {
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
@@ -76,7 +60,7 @@ public class ArcaneFocusItem extends Item {
         if (now < readyAt) {
             player.displayClientMessage(Component.literal("§c" + spellName(selected) + " is recharging: " + ((readyAt - now + 19) / 20) + "s"), true);
         } else {
-            int technique = Math.floorMod(player.getPersistentData().getInt(TECHNIQUE_TAG), 3);
+            int technique = 0; // Rift Dash is the only enabled technique in this milestone.
             // Broadcast the casting motion to tracking players as well as the caster.
             player.swing(hand, true);
             PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
@@ -148,20 +132,13 @@ public class ArcaneFocusItem extends Item {
                 SoundSource.PLAYERS, technique == 2 ? 0.75F : 0.55F, 0.8F + (spell % 6) * 0.12F);
     }
 
-    /** Three bespoke Void techniques: a blink-cut, paired rifts, and a collapsing singularity. */
+    /** First completed Void technique: collision-safe Rift Dash with a sweeping rift cut. */
     private void castVoid(ServerLevel level, Player player, Vec3 origin, Vec3 look, int technique) {
-        switch (technique) {
-            case 0 -> voidRiftSlash(level, player, origin, look);
-            case 1 -> voidGatePair(level, player, origin, look);
-            case 2 -> voidAbyssalCollapse(level, player, origin, look);
-            default -> voidRiftSlash(level, player, origin, look);
-        }
+        voidRiftSlash(level, player, origin, look);
         level.playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT,
-                SoundSource.PLAYERS, 0.9F, technique == 2 ? 0.55F : 1.25F);
-        level.playSound(null, player.blockPosition(), technique == 2
-                ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.AMETHYST_BLOCK_CHIME,
-                SoundSource.PLAYERS, technique == 2 ? 0.8F : 0.65F,
-                technique == 1 ? 0.72F : 1.0F);
+                SoundSource.PLAYERS, 0.9F, 1.25F);
+        level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME,
+                SoundSource.PLAYERS, 0.65F, 1.0F);
     }
 
     /** A short collision-safe blink followed by a wide, dark-energy crescent. */
