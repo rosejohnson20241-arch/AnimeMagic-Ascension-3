@@ -4,6 +4,10 @@ on:
     branches: [main, god-wand-quality-upgrade]
   pull_request:
     branches: [main]
+concurrency:
+  group: neoforge-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
