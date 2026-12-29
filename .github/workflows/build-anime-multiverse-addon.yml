@@ -1,0 +1,238 @@
+name: Build Anime Multiverse addon
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-anime-multiverse-addon.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: HyIsNoob/god-wand
+          ref: 1.11.2
+          path: godwand
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Create addon project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p addon/src/main/java/net/animemultiverse addon/src/main/resources/META-INF addon/src/main/resources/assets/animemultiverse/lang addon/src/main/resources/assets/animemultiverse/models/item
+          cat > addon/settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  maven { url = "https://maven.neoforged.net/releases" }
+                  gradlePluginPortal()
+              }
+          }
+          rootProject.name = "godwand-anime-multiverse"
+          EOF
+          cat > addon/build.gradle <<'EOF'
+          plugins {
+              id 'java'
+              id 'net.neoforged.moddev' version '2.0.148'
+          }
+          version = '1.0.0'
+          base { archivesName = 'godwand-anime-multiverse' }
+          java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+          neoForge {
+              version = '21.1.72'
+              runs { client { client() } }
+              mods { animemultiverse { sourceSet sourceSets.main } }
+          }
+          dependencies { implementation fileTree(dir: 'libs', include: '*.jar') }
+          EOF
+          cat > addon/src/main/java/net/animemultiverse/AnimeMultiverse.java <<'EOF'
+          package net.animemultiverse;
+
+          import net.minecraft.world.item.CreativeModeTabs;
+          import net.minecraft.world.item.Item;
+          import net.neoforged.bus.api.IEventBus;
+          import net.neoforged.fml.common.Mod;
+          import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+          import net.neoforged.neoforge.registries.DeferredItem;
+          import net.neoforged.neoforge.registries.DeferredRegister;
+
+          @Mod(AnimeMultiverse.ID)
+          public final class AnimeMultiverse {
+              public static final String ID = "animemultiverse";
+              private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
+              private static DeferredItem<Item> add(String id, Technique technique, int cooldown) {
+                  return ITEMS.register(id, () -> new TechniqueItem(technique, cooldown, new Item.Properties().stacksTo(1)));
+              }
+              private static final DeferredItem<Item> KAMEHAMEHA = add("kamehameha", Technique.KAMEHAMEHA, 100);
+              private static final DeferredItem<Item> RASENSHURIKEN = add("rasenshuriken", Technique.RASENSHURIKEN, 140);
+              private static final DeferredItem<Item> HINOKAMI = add("hinokami_kagura", Technique.HINOKAMI, 120);
+              public AnimeMultiverse(IEventBus bus) {
+                  ITEMS.register(bus);
+                  bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+                      if (e.getTabKey() == CreativeModeTabs.COMBAT) {
+                          e.accept(KAMEHAMEHA.get());
+                          e.accept(RASENSHURIKEN.get());
+                          e.accept(HINOKAMI.get());
+                      }
+                  });
+              }
+          }
+          EOF
+          cat > addon/src/main/java/net/animemultiverse/TechniqueItem.java <<'EOF'
+          package net.animemultiverse;
+
+          import net.godwand.api.GodWandApi;
+          import net.minecraft.network.chat.Component;
+          import net.minecraft.server.level.ServerLevel;
+          import net.minecraft.server.level.ServerPlayer;
+          import net.minecraft.world.InteractionHand;
+          import net.minecraft.world.InteractionResultHolder;
+          import net.minecraft.world.entity.player.Player;
+          import net.minecraft.world.item.Item;
+          import net.minecraft.world.item.ItemStack;
+          import net.minecraft.world.level.Level;
+
+          public final class TechniqueItem extends Item {
+              private final Technique technique;
+              private final int cooldown;
+              public TechniqueItem(Technique technique, int cooldown, Properties properties) {
+                  super(properties);
+                  this.technique = technique;
+                  this.cooldown = cooldown;
+              }
+              @Override
+              public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+                  ItemStack stack = player.getItemInHand(hand);
+                  if (player instanceof ServerPlayer caster && level instanceof ServerLevel server) {
+                      if (!caster.getInventory().contains(GodWandApi::isGodWand)) {
+                          caster.displayClientMessage(Component.literal("You need a God Wand to use this technique."), true);
+                          return InteractionResultHolder.fail(stack);
+                      }
+                      technique.cast(server, caster);
+                      caster.getCooldowns().addCooldown(this, cooldown);
+                  }
+                  return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+              }
+          }
+          EOF
+          cat > addon/src/main/java/net/animemultiverse/Technique.java <<'EOF'
+          package net.animemultiverse;
+
+          import net.godwand.api.GodWandApi;
+          import net.minecraft.core.particles.ParticleTypes;
+          import net.minecraft.server.level.ServerLevel;
+          import net.minecraft.server.level.ServerPlayer;
+          import net.minecraft.sounds.SoundEvents;
+          import net.minecraft.sounds.SoundSource;
+          import net.minecraft.world.entity.LivingEntity;
+          import net.minecraft.world.phys.AABB;
+          import net.minecraft.world.phys.Vec3;
+          import org.joml.Vector3f;
+          import net.minecraft.core.particles.DustParticleOptions;
+
+          public enum Technique {
+              KAMEHAMEHA {
+                  @Override void cast(ServerLevel level, ServerPlayer p) {
+                      Vec3 eye = p.getEyePosition(), dir = p.getLookAngle();
+                      for (int i = 1; i <= 36; i++) {
+                          Vec3 at = eye.add(dir.scale(i * 0.65));
+                          level.sendParticles(new DustParticleOptions(new Vector3f(0.12f, 0.48f, 1.0f), 1.8f), at.x, at.y, at.z, 16, .22, .22, .22, .01);
+                          level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 3, .12, .12, .12, .025);
+                          damage(level, p, at, 1.25, 5.0);
+                      }
+                      sound(level, p, SoundEvents.BEACON_ACTIVATE, 1.3f);
+                  }
+              },
+              RASENSHURIKEN {
+                  @Override void cast(ServerLevel level, ServerPlayer p) {
+                      Vec3 eye = p.getEyePosition(), dir = p.getLookAngle();
+                      for (int i = 1; i <= 24; i++) {
+                          Vec3 center = eye.add(dir.scale(i * .55));
+                          for (int arm = 0; arm < 4; arm++) {
+                              double a = i * .72 + arm * Math.PI / 2;
+                              Vec3 ring = center.add(Math.cos(a) * .85, Math.sin(a) * .85, 0);
+                              level.sendParticles(ParticleTypes.CLOUD, ring.x, ring.y, ring.z, 5, .08, .08, .08, .02);
+                              level.sendParticles(ParticleTypes.CRIT, ring.x, ring.y, ring.z, 3, .05, .05, .05, .02);
+                          }
+                          damage(level, p, center, 1.45, 4.0);
+                      }
+                      Vec3 end = eye.add(dir.scale(13));
+                      level.sendParticles(ParticleTypes.EXPLOSION, end.x, end.y, end.z, 2, .4, .4, .4, .02);
+                      level.sendParticles(ParticleTypes.CLOUD, end.x, end.y, end.z, 70, 1.2, 1.2, 1.2, .12);
+                      sound(level, p, SoundEvents.GENERIC_EXPLODE, 1.1f);
+                  }
+              },
+              HINOKAMI {
+                  @Override void cast(ServerLevel level, ServerPlayer p) {
+                      Vec3 eye = p.getEyePosition(), dir = p.getLookAngle();
+                      for (int step = 1; step <= 12; step++) {
+                          Vec3 center = eye.add(dir.scale(step * .8));
+                          for (int arm = -3; arm <= 3; arm++) {
+                              Vec3 arc = center.add(0, arm * .22, 0);
+                              level.sendParticles(ParticleTypes.FLAME, arc.x, arc.y, arc.z, 7, .18, .22, .18, .025);
+                              level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, arc.x, arc.y, arc.z, 2, .12, .12, .12, .01);
+                          }
+                          damage(level, p, center, 1.8, 3.0);
+                      }
+                      sound(level, p, SoundEvents.BLAZE_SHOOT, 1.2f);
+                  }
+              };
+              abstract void cast(ServerLevel level, ServerPlayer player);
+              static void damage(ServerLevel level, ServerPlayer caster, Vec3 center, double radius, float amount) {
+                  AABB box = new AABB(center, center).inflate(radius);
+                  for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, box,
+                          e -> e != caster && e.isAlive() && !e.isSpectator() && !caster.isAlliedTo(e)
+                                  && (!(e instanceof ServerPlayer other) || caster.canHarmPlayer(other))
+                                  && GodWandApi.allowsDamage(e, caster))) {
+                      target.hurt(level.damageSources().indirectMagic(caster, caster), amount);
+                      target.setSecondsOnFire(2);
+                  }
+              }
+              static void sound(ServerLevel level, ServerPlayer p, net.minecraft.sounds.SoundEvent event, float pitch) {
+                  level.playSound(null, p.blockPosition(), event, SoundSource.PLAYERS, 1.0f, pitch);
+              }
+          }
+          EOF
+          cat > addon/src/main/resources/META-INF/neoforge.mods.toml <<'EOF'
+          modLoader="javafml"
+          loaderVersion="[4,)"
+          license="MIT"
+          [[mods]]
+          modId="animemultiverse"
+          version="1.0.0"
+          displayName="God Wand: Anime Multiverse"
+          description="Three anime-inspired combat techniques for God Wand."
+          [[dependencies.animemultiverse]]
+          modId="godwand"
+          type="required"
+          versionRange="[1.10,)"
+          ordering="AFTER"
+          side="BOTH"
+          EOF
+          cat > addon/src/main/resources/assets/animemultiverse/lang/en_us.json <<'EOF'
+          {"item.animemultiverse.kamehameha":"Kamehameha","item.animemultiverse.rasenshuriken":"Rasenshuriken","item.animemultiverse.hinokami_kagura":"Hinokami Kagura"}
+          EOF
+          cat > addon/src/main/resources/assets/animemultiverse/models/item/kamehameha.json <<'EOF'
+          {"parent":"item/generated","textures":{"layer0":"minecraft:item:prismarine_crystals"}}
+          EOF
+          cat > addon/src/main/resources/assets/animemultiverse/models/item/rasenshuriken.json <<'EOF'
+          {"parent":"item/generated","textures":{"layer0":"minecraft:item:nether_star"}}
+          EOF
+          cat > addon/src/main/resources/assets/animemultiverse/models/item/hinokami_kagura.json <<'EOF'
+          {"parent":"item/generated","textures":{"layer0":"minecraft:item:blaze_powder"}}
+          EOF
+      - name: Build God Wand dependency
+        working-directory: godwand
+        run: bash gradlew :neoforge:jar
+      - name: Build addon
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p addon/libs
+          cp godwand/neoforge/build/libs/godwand-neoforge-*.jar addon/libs/
+          bash godwand/gradlew -p addon build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: godwand-anime-multiverse
+          path: addon/build/libs/*.jar
