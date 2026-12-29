@@ -95,7 +95,7 @@ public class ArcaneFocusItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player.isSprinting() && fixedSpell < 0) {
+        if (player.isSprinting()) {
             if (level.isClientSide()) {
                 cycleClientTechnique();
             } else {
