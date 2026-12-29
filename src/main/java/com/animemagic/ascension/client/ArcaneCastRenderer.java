@@ -14,7 +14,25 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Third-person Void casting choreography and client-side rift trails. */
 public final class ArcaneCastRenderer {
-    private record CastState(int technique, long startedAt) {}
+    private static final class CastState {
+        private final int technique;
+        private final long startedAt;
+        private int lastParticleTick = -1;
+
+        private CastState(int technique, long startedAt) {
+            this.technique = technique;
+            this.startedAt = startedAt;
+        }
+
+        private boolean beginParticleTick(int ageTick) {
+            if (lastParticleTick == ageTick) return false;
+            lastParticleTick = ageTick;
+            return true;
+        }
+
+        private int technique() { return technique; }
+        private long startedAt() { return startedAt; }
+    }
     private static final Map<Integer, CastState> ACTIVE_CASTS = new ConcurrentHashMap<>();
     private static final float TAU = (float) (Math.PI * 2.0F);
 
@@ -82,7 +100,7 @@ public final class ArcaneCastRenderer {
         Vec3 side = new Vec3(-look.z, 0.0D, look.x).normalize().scale(right ? 0.34D : -0.34D);
         Vec3 hand = player.position().add(0.0D, player.getBbHeight() * 0.73D, 0.0D)
                 .add(look.scale(0.42D)).add(side);
-        if (((int) age) % 2 == 0) {
+        // RenderPlayerEvent fires every frame; emit particles at most once per game tick.\n        if (state.beginParticleTick((int) age) && ((int) age) % 2 == 0) {
             double radius = 0.19D + 0.10D * beat;
             for (int i = 0; i < 3; i++) {
                 double angle = age * (0.32D + i * 0.09D) + i * TAU / 3.0D;
