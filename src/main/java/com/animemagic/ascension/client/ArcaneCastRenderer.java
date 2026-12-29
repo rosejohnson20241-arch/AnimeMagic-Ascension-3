@@ -100,7 +100,7 @@ public final class ArcaneCastRenderer {
         Vec3 side = new Vec3(-look.z, 0.0D, look.x).normalize().scale(right ? 0.34D : -0.34D);
         Vec3 hand = player.position().add(0.0D, player.getBbHeight() * 0.73D, 0.0D)
                 .add(look.scale(0.42D)).add(side);
-        // RenderPlayerEvent fires every frame; emit particles at most once per game tick.\n        if (state.beginParticleTick((int) age) && ((int) age) % 2 == 0) {
+        // RenderPlayerEvent fires every frame; emit particles at most once per game tick.
             double radius = 0.19D + 0.10D * beat;
             for (int i = 0; i < 3; i++) {
                 double angle = age * (0.32D + i * 0.09D) + i * TAU / 3.0D;
