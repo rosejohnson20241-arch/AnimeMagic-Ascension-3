@@ -28,55 +28,16 @@ public class ArcaneFocusItem extends Item {
     private static final String TECHNIQUE_TAG = "AnimeMagicTechnique";
     private final int fixedSpell;
     private static int clientSelectedTechnique = 0;
-    private static final String[][] TECHNIQUES = {
-        {"Starburst", "Astral Rain", "Cosmic Detonation"},
-        {"Rift Dash", "Shadow Swap", "Abyssal Hunt"},
-        {"Crimson Slice", "Bloodstorm", "Scarlet Execution"},
-        {"Guardian Aura", "Sanctuary Dome", "Divine Bastion"},
-        {"Solar Shot", "Sunflare Volley", "Daybreak Judgment"},
-        {"Frost Ring", "Glacier Shards", "Absolute Zero"},
-        {"Static Strike", "Chain Lightning", "Storm God's Wrath"},
-        {"Dragon Flame", "Inferno Breath", "Wyrm King's Cataclysm"},
-        {"Lunar Shockwave", "Crescent Rain", "Falling Moon"},
-        {"Soul Drops", "Spirit Downpour", "Phantom Deluge"},
-        {"Flame Wheel", "Blazing Orbit", "Worldfire"},
-        {"Phantom Dash", "Afterimage Assault", "Spectral Onslaught"},
-        {"Aether Ward", "Prism Barrier", "Eternal Aegis"},
-        {"Star Shower", "Comet Barrage", "Supernova"},
-        {"Shadow Bind", "Nightmare Field", "Eternal Prison"},
-        {"Radiant Burst", "Healing Light", "Dawn Rebirth"},
-        {"Comet Pierce", "Meteor Drill", "Impact Singularity"},
-        {"Gale Slash", "Cyclone Blades", "Tempest Requiem"},
-        {"Soul Touch", "Essence Wave", "Reaper's Harvest"},
-        {"Ice Spear", "Crystal Lance", "Winter's Judgment"},
-        {"Meteor Drop", "Asteroid Rain", "Extinction Event"},
-        {"Arcane Beam", "Runic Barrage", "Grand Arcanum"},
-        {"Phoenix Guard", "Rebirth Flame", "Eternal Phoenix"},
-        {"Gravity Crush", "Orbit Prison", "Event Horizon"},
-        {"Eclipse Ray", "Twilight Wave", "Total Eclipse"},
-        {"Prismatic Burst", "Rainbow Tempest", "Spectrum Collapse"},
-        {"Spirit Garden", "Blooming Renewal", "Verdant Ascension"},
-        {"Dragon Pulse", "Draconic Maelstrom", "Ancient Dragon's Wrath"},
-        {"Judgment Bolt", "Heavenly Rain", "Final Verdict"},
-        {"Ascendant Aura", "Celestial Nova", "Limit Break"}
+    private static final String[] VOID_TECHNIQUES = {
+        "Rift Dash", "Shadow Swap", "Abyssal Hunt"
     };
     public static int getClientSelectedTechnique() { return clientSelectedTechnique; }
     public static void cycleClientTechnique() { clientSelectedTechnique = (clientSelectedTechnique + 1) % 3; }
     public static String techniqueName(int spell, int technique) {
-        return TECHNIQUES[Math.floorMod(spell, SPELLS.length)][Math.floorMod(technique, 3)];
+        return VOID_TECHNIQUES[Math.floorMod(technique, VOID_TECHNIQUES.length)];
     }
     public static int spellCount() { return 1; }
     public static String spellName(int spell) { return "Void"; }
-    private static final String[] SPELLS = {
-        "Astral Burst", "Void Step", "Crimson Arc", "Celestial Guard",
-        "Solar Lance", "Frost Nova", "Thunderclap", "Dragon's Breath",
-        "Moonfall", "Spirit Rain", "Inferno Wheel", "Phantom Rush",
-        "Aether Shield", "Starfall", "Shadow Snare", "Radiant Pulse",
-        "Comet Breaker", "Wind Cutter", "Soul Siphon", "Glacial Spear",
-        "Meteor Crash", "Arcane Torrent", "Phoenix Rise", "Gravity Well",
-        "Eclipse Wave", "Prismatic Storm", "Spirit Bloom", "Dragon Nova",
-        "Heaven's Judgement", "Ascension"
-    };
 
     public ArcaneFocusItem(Properties properties) { this(properties, -1); }
 
@@ -113,7 +74,7 @@ public class ArcaneFocusItem extends Item {
         long now = level.getGameTime();
         long readyAt = player.getPersistentData().getLong(COOLDOWN_TAG + selected);
         if (now < readyAt) {
-            player.displayClientMessage(Component.literal("§c" + SPELLS[selected] + " is recharging: " + ((readyAt - now + 19) / 20) + "s"), true);
+            player.displayClientMessage(Component.literal("§c" + spellName(selected) + " is recharging: " + ((readyAt - now + 19) / 20) + "s"), true);
         } else {
             int technique = Math.floorMod(player.getPersistentData().getInt(TECHNIQUE_TAG), 3);
             // Broadcast the casting motion to tracking players as well as the caster.
