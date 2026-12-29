@@ -77,6 +77,27 @@ public final class ArcaneCastRenderer {
         supportArm.yRot += (right ? 1.0F : -1.0F) * (0.25F + 0.16F * fastBeat);
         supportArm.zRot += (right ? 1.0F : -1.0F) * (0.18F + 0.10F * beat);
 
+        // Void has its own compact, sharp choreography: gather, tear open, collapse.
+        if (state.spell() == 1) {
+            if (state.technique() == 0) {
+                staffArm.xRot -= 0.42F * beat;
+                staffArm.zRot += (right ? -1.0F : 1.0F) * 0.48F * beat;
+                supportArm.xRot -= 0.35F * (1.0F - smooth);
+                model.body.yRot += (right ? 1.0F : -1.0F) * 0.16F * beat;
+            } else if (state.technique() == 1) {
+                staffArm.xRot -= 0.55F * (1.0F - smooth);
+                supportArm.xRot -= 0.52F * smooth;
+                supportArm.yRot += (right ? -1.0F : 1.0F) * 0.42F * beat;
+                model.body.xRot += 0.08F * fastBeat;
+            } else {
+                float gather = t < 0.68F ? t / 0.68F : 1.0F - (t - 0.68F) / 0.32F;
+                staffArm.xRot -= 0.88F * Math.max(0.0F, gather);
+                supportArm.xRot -= 0.72F * Math.max(0.0F, gather);
+                staffArm.zRot += (right ? -1.0F : 1.0F) * 0.22F * beat;
+                model.body.xRot -= 0.12F * beat;
+            }
+        }
+
         // Finisher gestures lift both arms into a readable charge, then snap them down.
         if (state.technique() == 2) {
             float charge = t < 0.58F ? t / 0.58F : 1.0F - (t - 0.58F) / 0.42F;
