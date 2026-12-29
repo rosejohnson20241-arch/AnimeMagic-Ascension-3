@@ -26,7 +26,7 @@ public record SelectSpellPayload(int spell) implements CustomPacketPayload {
         if (!(context.player() instanceof ServerPlayer player)) return;
         ItemStack main = player.getMainHandItem();
         ItemStack off = player.getOffhandItem();
-        if (!main.is(AnimeMagicAscension.ARCANE_FOCUS.get()) && !off.is(AnimeMagicAscension.ARCANE_FOCUS.get())) return;
+        if (!AnimeMagicAscension.isMagicStaff(main.getItem()) && !AnimeMagicAscension.isMagicStaff(off.getItem())) return;
         int selected = Math.floorMod(payload.spell(), ArcaneFocusItem.spellCount());
         player.getPersistentData().putInt(ArcaneFocusItem.SPELL_TAG, selected);
         player.displayClientMessage(net.minecraft.network.chat.Component.literal(
