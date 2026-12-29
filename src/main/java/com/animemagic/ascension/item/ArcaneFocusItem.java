@@ -88,8 +88,7 @@ public class ArcaneFocusItem extends Item {
 
     public int getFixedSpell() { return fixedSpell; }
     public static int spellFor(ItemStack stack) {
-        return stack.getItem() instanceof ArcaneFocusItem staff && staff.fixedSpell >= 0
-                ? staff.fixedSpell : getClientSelectedSpell();
+        return getClientSelectedSpell();
     }
 
     @Override
@@ -111,7 +110,7 @@ public class ArcaneFocusItem extends Item {
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
 
-        int selected = fixedSpell >= 0 ? fixedSpell : Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
+        int selected = Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
         long now = level.getGameTime();
         long readyAt = player.getPersistentData().getLong(COOLDOWN_TAG + selected);
         if (now < readyAt) {
