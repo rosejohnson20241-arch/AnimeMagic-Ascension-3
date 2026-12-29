@@ -9,6 +9,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionHand;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record SelectSpellPayload(int spell) implements CustomPacketPayload {
@@ -29,6 +30,20 @@ public record SelectSpellPayload(int spell) implements CustomPacketPayload {
         if (!AnimeMagicAscension.isMagicStaff(main.getItem()) && !AnimeMagicAscension.isMagicStaff(off.getItem())) return;
         int selected = Math.floorMod(payload.spell(), ArcaneFocusItem.spellCount());
         player.getPersistentData().putInt(ArcaneFocusItem.SPELL_TAG, selected);
+
+        // Selecting a power equips its matching dedicated staff in the hand used to open
+        // the menu. Keep the previous staff in inventory instead of silently deleting it.
+        InteractionHand staffHand = AnimeMagicAscension.isMagicStaff(main.getItem())
+                ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        ItemStack previousStaff = player.getItemInHand(staffHand);
+        ItemStack replacement = new ItemStack(AnimeMagicAscension.ELEMENTAL_STAVES.get(selected).get());
+        if (previousStaff.getItem() != replacement.getItem()) {
+            ItemStack previousCopy = previousStaff.copy();
+            if (!player.getInventory().add(previousCopy)) {
+                player.drop(previousCopy, false);
+            }
+            player.setItemInHand(staffHand, replacement);
+        }
         player.displayClientMessage(net.minecraft.network.chat.Component.literal(
                 "§b✦ §f" + ArcaneFocusItem.spellName(selected) + " §7(" + (selected + 1) + "/30)"), true);
         player.level().playSound(null, player.blockPosition(), net.minecraft.sounds.SoundEvents.ENCHANTMENT_TABLE_USE,
