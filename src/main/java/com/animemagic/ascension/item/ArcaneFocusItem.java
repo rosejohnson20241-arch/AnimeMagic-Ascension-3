@@ -117,6 +117,8 @@ public class ArcaneFocusItem extends Item {
             player.displayClientMessage(Component.literal("§c" + SPELLS[selected] + " is recharging: " + ((readyAt - now + 19) / 20) + "s"), true);
         } else {
             int technique = Math.floorMod(player.getPersistentData().getInt(TECHNIQUE_TAG), 3);
+            // Broadcast the casting motion to tracking players as well as the caster.
+            player.swing(hand, true);
             cast((ServerLevel) level, player, selected, technique);
             player.getPersistentData().putLong(COOLDOWN_TAG + selected, now + cooldown(selected));
         }
