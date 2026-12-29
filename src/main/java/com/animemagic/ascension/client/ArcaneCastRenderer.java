@@ -98,5 +98,50 @@ public final class ArcaneCastRenderer {
                         hand.x, hand.y, hand.z, 0.0D, 0.035D, 0.0D);
             }
         }
+
+        // Technique-specific cinematic accents. These are client cosmetics; damage remains
+        // server-authoritative in ArcaneFocusItem.
+        Vec3 forward = look.scale(0.65D);
+        if (state.technique() == 0 && age > 5.0F && age < 18.0F) {
+            // A curved violet blade traces out from the staff during the rift-cut.
+            float progress = (age - 5.0F) / 13.0F;
+            for (int i = 0; i < 7; i++) {
+                double a = -1.25D + (i / 6.0D) * 2.5D + progress * 0.35D;
+                Vec3 p = hand.add(forward).add(side.scale(Math.sin(a) * 0.9D))
+                        .add(0.0D, Math.cos(a) * 0.48D, 0.0D);
+                player.level().addParticle(ParticleTypes.PORTAL, p.x, p.y, p.z,
+                        -look.x * 0.025D, 0.01D, -look.z * 0.025D);
+            }
+        } else if (state.technique() == 1 && age > 3.0F && age < 22.0F) {
+            // Two small gate-rings orbit the casting point in opposite directions.
+            float phase = age * 0.19F;
+            for (int gate = 0; gate < 2; gate++) {
+                double direction = gate == 0 ? 1.0D : -1.0D;
+                Vec3 center = hand.add(look.scale(0.75D)).add(side.scale(direction * 0.8D));
+                for (int i = 0; i < 4; i++) {
+                    double a = phase * direction + i * Math.PI / 2.0D;
+                    Vec3 p = center.add(side.scale(Math.cos(a) * 0.32D))
+                            .add(0.0D, Math.sin(a) * 0.52D, 0.0D);
+                    player.level().addParticle(ParticleTypes.REVERSE_PORTAL,
+                            p.x, p.y, p.z, 0.0D, 0.018D, 0.0D);
+                }
+            }
+        } else if (state.technique() == 2 && age > 2.0F && age < 23.0F) {
+            // Layered rings contract into the staff core before the implosion flash.
+            float charge = Math.min(1.0F, age / 18.0F);
+            for (int ring = 0; ring < 3; ring++) {
+                double radius = (0.85D - charge * 0.48D) + ring * 0.16D;
+                double a = age * (0.12D + ring * 0.035D) + ring * TAU / 3.0D;
+                Vec3 p = hand.add(look.scale(0.45D))
+                        .add(side.scale(Math.cos(a) * radius))
+                        .add(0.0D, Math.sin(a) * radius, 0.0D);
+                player.level().addParticle(ParticleTypes.REVERSE_PORTAL,
+                        p.x, p.y, p.z, -side.x * 0.02D, -0.025D, -side.z * 0.02D);
+            }
+            if (age > 15.0F && age < 18.0F) {
+                player.level().addParticle(ParticleTypes.FLASH,
+                        hand.x, hand.y, hand.z, 0.0D, 0.0D, 0.0D);
+            }
+        }
     }
 }
