@@ -25,6 +25,7 @@ public class ArcaneFocusItem extends Item {
     private static final String COOLDOWN_TAG = "AnimeMagicCooldown";
     private static final String TECHNIQUE_TAG = "AnimeMagicTechnique";
     private static int clientSelectedSpell = 0;
+    private final int fixedSpell;
     private static int clientSelectedTechnique = 0;
     private static final String[][] TECHNIQUES = {
         {"Starburst", "Astral Rain", "Cosmic Detonation"},
@@ -78,14 +79,23 @@ public class ArcaneFocusItem extends Item {
         "Heaven's Judgement", "Ascension"
     };
 
-    public ArcaneFocusItem(Properties properties) {
+    public ArcaneFocusItem(Properties properties) { this(properties, -1); }
+
+    public ArcaneFocusItem(Properties properties, int fixedSpell) {
         super(properties);
+        this.fixedSpell = fixedSpell;
+    }
+
+    public int getFixedSpell() { return fixedSpell; }
+    public static int spellFor(ItemStack stack) {
+        return stack.getItem() instanceof ArcaneFocusItem staff && staff.fixedSpell >= 0
+                ? staff.fixedSpell : getClientSelectedSpell();
     }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player.isSprinting()) {
+        if (player.isSprinting() && fixedSpell < 0) {
             if (level.isClientSide()) {
                 cycleClientTechnique();
             } else {
@@ -101,7 +111,7 @@ public class ArcaneFocusItem extends Item {
             return InteractionResultHolder.sidedSuccess(stack, true);
         }
 
-        int selected = Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
+        int selected = fixedSpell >= 0 ? fixedSpell : Math.floorMod(player.getPersistentData().getInt(SPELL_TAG), SPELLS.length);
         long now = level.getGameTime();
         long readyAt = player.getPersistentData().getLong(COOLDOWN_TAG + selected);
         if (now < readyAt) {
